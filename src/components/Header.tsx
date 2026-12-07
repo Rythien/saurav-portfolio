@@ -6,7 +6,9 @@ import Magnet from './Magnet'
 import { PROFILE } from '../profile'
 
 /**
- * Fixed chrome. Its own stacking context (fixed + z-chrome + isolate) above the page; height is
+ * Fixed chrome, solid (no translucency or backdrop blur: Firefox rendered the page through a
+ * translucent header, and a backdrop-filter also traps fixed children). Its own stacking context
+ * (fixed + z-chrome + isolate) above the page; height is
  * --header-h, which every anchored section offsets by (+48px). Takes the tokens of the surface
  * under it via <html data-surface> (lib/wipe.ts), never a statement-only one.
  *
@@ -19,7 +21,7 @@ export default function Header() {
   const focusButton = useCallback(() => btn.current?.focus({ preventScroll: true }), [])
 
   return (
-    <header className="fixed inset-x-0 top-0 isolate z-chrome h-header border-b border-rule bg-paper/85 backdrop-blur-md">
+    <header className="fixed inset-x-0 top-0 isolate z-chrome h-header border-b border-rule bg-paper">
       <div className="page-pad mx-auto flex h-full max-w-page items-center justify-between gap-6">
         <PressLink
           href="#home"

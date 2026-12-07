@@ -25,8 +25,9 @@ export default function CursorGlow() {
     const d = reduce ? 0 : DUR.quick
     const gx = gsap.quickTo(glow, 'x', { duration: DUR.standard, ease: EASE.enter.gsap })
     const gy = gsap.quickTo(glow, 'y', { duration: DUR.standard, ease: EASE.enter.gsap })
-    const tx = gsap.quickTo(tag, 'x', { duration: d, ease: EASE.enter.gsap })
-    const ty = gsap.quickTo(tag, 'y', { duration: d, ease: EASE.enter.gsap })
+    // reduced motion: an immediate write (quickTo with duration 0 never moved it: it sat at 0,0)
+    const tx = reduce ? (gsap.quickSetter(tag, 'x', 'px') as (v: number) => void) : gsap.quickTo(tag, 'x', { duration: d, ease: EASE.enter.gsap })
+    const ty = reduce ? (gsap.quickSetter(tag, 'y', 'px') as (v: number) => void) : gsap.quickTo(tag, 'y', { duration: d, ease: EASE.enter.gsap })
     let current: string | null = null
 
     const move = (e: PointerEvent) => {

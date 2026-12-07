@@ -143,7 +143,10 @@ export default {
         'display-m': ['clamp(2rem, 0.75rem + 4.2vw, 4.5rem)', { lineHeight: '0.95', letterSpacing: '-0.035em' }],
         // Hero statement at ≥lg: sized to its column (container query) so it is always exactly two lines.
         // 6.75cqi = 100 / 14.5em (measured width of the longer line) with ~2% spare.
-        'display-fit': ['var(--fit, 6.75cqi)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
+        // Clamped between rem bounds so text-only zoom grows it (WCAG 1.4.4): at default text size the
+        // cqi term always wins (2.25rem = 36px sits under the 36.9px it produces at 1024), so the two-line
+        // fit holds; at 200% text-only zoom the floor (72px) wins and the statement wraps to more lines.
+        'display-fit': ['clamp(2.25rem, 6.75cqi, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
         // CHAPTER REGISTER (typography skill): Archivo condensed (wdth 62) at 900. Past the old 6.5rem
         // ceiling, viewport-scaled, but every clamp() keeps a rem term so text still grows with zoom (WCAG 1.4.4).
         'chapter-xl': ['clamp(3.5rem, 1.25rem + 10.5vw, 13rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
@@ -199,13 +202,21 @@ export default {
       addComponents({
         // A statement: wide grotesk, caps, tight. Size comes from a display-* token.
         '.statement': {
+          overflowWrap: 'anywhere',
+          hyphens: 'auto',
           fontFamily: 'Archivo, system-ui, sans-serif',
           fontWeight: '800',
           fontStretch: '125%',
           textTransform: 'uppercase',
         },
         // Chapter titles and the alias: the condensed end of the same Archivo axis A1/A2 use wide.
+        // Display words may break (hyphenated where the browser can) rather than overflow: at 200% text-only
+        // ('anywhere', not 'break-word': statement words sit in inline-block masks, and only 'anywhere'
+        // lets those shrink below the word's width)
+        // zoom a single 10-letter word is wider than a 390px screen. At default size nothing breaks.
         '.chapter-title': {
+          overflowWrap: 'anywhere',
+          hyphens: 'auto',
           fontFamily: 'Archivo, system-ui, sans-serif',
           fontWeight: '900',
           fontStretch: '62%',

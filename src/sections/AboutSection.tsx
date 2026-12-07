@@ -41,7 +41,7 @@ export default function AboutSection() {
             <div>
               {/* the graduation photo now lives in chapter 01 (Education) */}
 
-              <dl className="grid grid-cols-3 gap-4 border-t border-rule pt-6">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5rem),1fr))] gap-4 border-t border-rule pt-6">
                 {PROFILE.stats.map((s) => (
                   <div key={s.label} className="min-w-0">
                     <dt className="sr-only">{s.label}</dt>

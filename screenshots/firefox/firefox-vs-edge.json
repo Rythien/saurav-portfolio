@@ -1,0 +1,1707 @@
+{
+ "result": {
+  "edge": {
+   "gate-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      342,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     145,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     1060,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": [
+     40,
+     351,
+     1360,
+     116
+    ],
+    "scrollWidth": 1440
+   },
+   "ch01-hero-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      342,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     145,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     1060,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "ch01-title-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -478,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -675,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     240,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "ch01-education-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -1145,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -1342,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     -427,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "menu-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      342,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     145,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     1060,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": [
+     0,
+     72,
+     1440,
+     828
+    ],
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "gate-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      430,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     125,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     956,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": [
+     20,
+     329,
+     350,
+     41
+    ],
+    "scrollWidth": 390
+   },
+   "ch01-hero-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      430,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     125,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     956,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "ch01-title-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      -334,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     -639,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     192,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "ch01-education-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      -761,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     -1066,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     -235,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "menu-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      430,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     125,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     956,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": [
+     0,
+     64,
+     390,
+     780
+    ],
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "wipe-0": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -108,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -305,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     610,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "probe-wipe-0": {
+    "spine: copy#1 (layer 0 body)": [
+     314,
+     446
+    ],
+    "spine: copy#2 (layer 1 under)": [
+     452,
+     878
+    ],
+    "wordmark: copy#1 (layer 0 body)": [
+     98,
+     446
+    ],
+    "wordmark: copy#2 (layer 1 under)": [
+     452,
+     686
+    ]
+   },
+   "wipe-50": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -288,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -485,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     430,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "probe-wipe-50": {
+    "spine: copy#2 (layer 1 under)": [
+     314,
+     494
+    ],
+    "spine: copy#3 (layer 1 body)": [
+     500,
+     878
+    ],
+    "wordmark: copy#1 (layer 0 body)": [
+     98,
+     266
+    ],
+    "wordmark: copy#2 (layer 1 under)": [
+     272,
+     494
+    ],
+    "wordmark: copy#3 (layer 1 body)": [
+     500,
+     686
+    ]
+   },
+   "wipe-100": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -468,
+      702,
+      97
+     ],
+     "px": "47.3534px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -665,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     250,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "probe-wipe-100": {
+    "spine: copy#3 (layer 1 body)": [
+     314,
+     752
+    ],
+    "spine: copy#4 (layer 2 under)": [
+     758,
+     878
+    ],
+    "wordmark: copy#3 (layer 1 body)": [
+     98,
+     686
+    ]
+   }
+  },
+  "firefox": {
+   "gate-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      342,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     145,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     1060,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": [
+     40,
+     351,
+     1360,
+     116
+    ],
+    "scrollWidth": 1440
+   },
+   "ch01-hero-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      342,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     145,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     1060,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "ch01-title-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -478,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -675,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     240,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "ch01-education-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -1146,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -1343,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     -428,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "menu-1440": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      342,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     145,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     1060,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": [
+     0,
+     72,
+     1440,
+     828
+    ],
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "gate-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      430,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     125,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     956,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": [
+     20,
+     329,
+     350,
+     41
+    ],
+    "scrollWidth": 390
+   },
+   "ch01-hero-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      430,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     125,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     956,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "ch01-title-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      -334,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     -639,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     192,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "ch01-education-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      -761,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     -1066,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     -235,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "menu-390": {
+    "header": [
+     0,
+     0,
+     390,
+     64
+    ],
+    "statement": {
+     "rect": [
+      20,
+      430,
+      350,
+      140
+     ],
+     "px": "36px",
+     "lines": 4
+    },
+    "stage": [
+     20,
+     125,
+     350,
+     253
+    ],
+    "chapterTitle": [
+     20,
+     956,
+     350,
+     98
+    ],
+    "chapterTitlePx": "60.95px",
+    "wordmarks": null,
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": [
+     0,
+     64,
+     390,
+     780
+    ],
+    "gateAlias": null,
+    "scrollWidth": 390
+   },
+   "wipe-0": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -108,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -305,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     610,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "probe-wipe-0": {
+    "spine: copy#1 (layer 0 body)": [
+     314,
+     446
+    ],
+    "spine: copy#2 (layer 1 under)": [
+     452,
+     878
+    ],
+    "wordmark: copy#1 (layer 0 body)": [
+     98,
+     446
+    ],
+    "wordmark: copy#2 (layer 1 under)": [
+     452,
+     686
+    ]
+   },
+   "wipe-50": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -288,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -485,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     430,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "probe-wipe-50": {
+    "spine: copy#2 (layer 1 under)": [
+     314,
+     494
+    ],
+    "spine: copy#3 (layer 1 body)": [
+     500,
+     878
+    ],
+    "wordmark: copy#1 (layer 0 body)": [
+     98,
+     266
+    ],
+    "wordmark: copy#2 (layer 1 under)": [
+     272,
+     494
+    ],
+    "wordmark: copy#3 (layer 1 body)": [
+     500,
+     686
+    ]
+   },
+   "wipe-100": {
+    "header": [
+     0,
+     0,
+     1440,
+     72
+    ],
+    "statement": {
+     "rect": [
+      56,
+      -468,
+      702,
+      97
+     ],
+     "px": "47.3535px",
+     "lines": 2
+    },
+    "stage": [
+     814,
+     -665,
+     438,
+     630
+    ],
+    "chapterTitle": [
+     56,
+     250,
+     1196,
+     137
+    ],
+    "chapterTitlePx": "171.2px",
+    "wordmarks": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spine": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "menu": null,
+    "gateAlias": null,
+    "scrollWidth": 1440
+   },
+   "probe-wipe-100": {
+    "spine: copy#3 (layer 1 body)": [
+     314,
+     752
+    ],
+    "spine: copy#4 (layer 2 under)": [
+     758,
+     878
+    ],
+    "wordmark: copy#3 (layer 1 body)": [
+     98,
+     686
+    ]
+   }
+  }
+ },
+ "diffs": {
+  "gate-1440": {
+   "pixels": 8496,
+   "pct": 0.656,
+   "cells": 210,
+   "sample": [
+    [
+     24,
+     24
+    ],
+    [
+     48,
+     24
+    ],
+    [
+     72,
+     24
+    ],
+    [
+     96,
+     24
+    ],
+    [
+     120,
+     24
+    ],
+    [
+     144,
+     24
+    ]
+   ]
+  },
+  "ch01-hero-1440": {
+   "pixels": 26918,
+   "pct": 2.077,
+   "cells": 397,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  },
+  "ch01-title-1440": {
+   "pixels": 16942,
+   "pct": 1.307,
+   "cells": 490,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  },
+  "ch01-education-1440": {
+   "pixels": 26462,
+   "pct": 2.042,
+   "cells": 432,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  },
+  "menu-1440": {
+   "pixels": 20654,
+   "pct": 1.594,
+   "cells": 518,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  },
+  "gate-390": {
+   "pixels": 4461,
+   "pct": 1.355,
+   "cells": 84,
+   "sample": [
+    [
+     24,
+     0
+    ],
+    [
+     48,
+     0
+    ],
+    [
+     96,
+     0
+    ],
+    [
+     120,
+     0
+    ],
+    [
+     0,
+     24
+    ],
+    [
+     24,
+     24
+    ]
+   ]
+  },
+  "ch01-hero-390": {
+   "pixels": 14811,
+   "pct": 4.5,
+   "cells": 197,
+   "sample": [
+    [
+     240,
+     0
+    ],
+    [
+     336,
+     0
+    ],
+    [
+     72,
+     24
+    ],
+    [
+     312,
+     24
+    ],
+    [
+     336,
+     24
+    ],
+    [
+     48,
+     24
+    ]
+   ]
+  },
+  "ch01-title-390": {
+   "pixels": 10536,
+   "pct": 3.201,
+   "cells": 145,
+   "sample": [
+    [
+     240,
+     0
+    ],
+    [
+     336,
+     0
+    ],
+    [
+     72,
+     24
+    ],
+    [
+     312,
+     24
+    ],
+    [
+     336,
+     24
+    ],
+    [
+     48,
+     24
+    ]
+   ]
+  },
+  "ch01-education-390": {
+   "pixels": 15629,
+   "pct": 4.748,
+   "cells": 140,
+   "sample": [
+    [
+     240,
+     0
+    ],
+    [
+     336,
+     0
+    ],
+    [
+     72,
+     24
+    ],
+    [
+     312,
+     24
+    ],
+    [
+     336,
+     24
+    ],
+    [
+     48,
+     24
+    ]
+   ]
+  },
+  "menu-390": {
+   "pixels": 7141,
+   "pct": 2.169,
+   "cells": 127,
+   "sample": [
+    [
+     240,
+     0
+    ],
+    [
+     336,
+     0
+    ],
+    [
+     72,
+     24
+    ],
+    [
+     312,
+     24
+    ],
+    [
+     336,
+     24
+    ],
+    [
+     48,
+     24
+    ]
+   ]
+  },
+  "wipe-0": {
+   "pixels": 11274,
+   "pct": 0.87,
+   "cells": 206,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  },
+  "wipe-50": {
+   "pixels": 16909,
+   "pct": 1.305,
+   "cells": 386,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  },
+  "wipe-100": {
+   "pixels": 10182,
+   "pct": 0.786,
+   "cells": 330,
+   "sample": [
+    [
+     1344,
+     0
+    ],
+    [
+     1248,
+     0
+    ],
+    [
+     1368,
+     0
+    ],
+    [
+     1344,
+     24
+    ],
+    [
+     1368,
+     24
+    ],
+    [
+     1248,
+     24
+    ]
+   ]
+  }
+ }
+}

@@ -53,8 +53,8 @@ export default function ChapterMenu({ open, onClose, returnFocus }: { open: bool
   }, [open, onClose, returnFocus])
 
   if (!open) return null
-  // portalled to <body>: the header's backdrop-filter makes it a containing block for fixed
-  // descendants, which would squash a fixed overlay into the 72 px header box
+  // portalled to <body>: the menu must never depend on the header's containing block for fixed
+  // descendants (a backdrop-filter there once squashed it into the 72 px header box)
   return createPortal(
     <div
       ref={ref}

@@ -74,7 +74,7 @@ export default function HeroSection() {
             <span className="hidden sm:inline">{PROFILE.company}</span>
           </p>
 
-          <h1 id="hero-statement" className="statement text-display-l text-ink lg:text-display-fit lg:[&_[data-line]]:whitespace-nowrap">
+          <h1 id="hero-statement" className="statement text-display-l text-ink lg:text-display-fit">
             <span className="line-mask">
               <span data-line className="block">
                 Securing networks,

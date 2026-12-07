@@ -74,8 +74,31 @@ export function initScroll() {
   }
   document.addEventListener('click', onClick)
 
+  // dev-only handles for the check scripts, in both motion modes
+  if (import.meta.env.DEV) Object.assign(window, { __gsap: gsap, __ST: ScrollTrigger })
+
+  // Late layout (web fonts, the hero's final size, lazy images) moves every trigger after it is
+  // created. Re-measure, debounced, whenever the page height changes and once fonts are ready,
+  // in BOTH motion modes: without this, reduced motion kept stale positions (Edge measured them
+  // ~270 px late, so a statement never revealed). Never mid-scroll: refresh restores the position
+  // through scrollerProxy, which would cut a running Lenis animation short.
+  let busy = () => false
+  const refresh = gsap
+    .delayedCall(DUR.quick, () => {
+      if (busy()) refresh.restart(true)
+      else ScrollTrigger.refresh()
+    })
+    .pause()
+  const ro = new ResizeObserver(() => refresh.restart(true))
+  ro.observe(document.body)
+  document.fonts?.ready.then(() => refresh.restart(true))
+
   if (prefersReducedMotion()) {
-    return () => document.removeEventListener('click', onClick)
+    return () => {
+      document.removeEventListener('click', onClick)
+      ro.disconnect()
+      refresh.kill()
+    }
   }
 
   const lenis = new Lenis({
@@ -85,7 +108,7 @@ export function initScroll() {
   })
   scrollState.lenis = lenis
   // Dev-only handle so scripts/click-check.cjs can restore scroll positions deterministically.
-  if (import.meta.env.DEV) Object.assign(window, { __lenis: lenis, __gsap: gsap, __ST: ScrollTrigger })
+  if (import.meta.env.DEV) Object.assign(window, { __lenis: lenis })
 
   const root = document.documentElement
   ScrollTrigger.scrollerProxy(root, {
@@ -113,17 +136,7 @@ export function initScroll() {
   gsap.ticker.add(tick)
   gsap.ticker.lagSmoothing(0)
 
-  // Lazy images and fonts change the page height after load; re-measure triggers (debounced).
-  // Never mid-scroll: refresh restores the position through scrollerProxy, which would
-  // cut a running Lenis animation short (an anchor scroll would stop halfway).
-  const refresh = gsap
-    .delayedCall(DUR.quick, () => {
-      if (lenis.isScrolling) refresh.restart(true)
-      else ScrollTrigger.refresh()
-    })
-    .pause()
-  const ro = new ResizeObserver(() => refresh.restart(true))
-  ro.observe(document.body)
+  busy = () => !!lenis.isScrolling
 
   return () => {
     document.removeEventListener('click', onClick)
