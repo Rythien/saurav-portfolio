@@ -1,0 +1,126 @@
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { WIPE, prefersReducedMotion } from './motion'
+
+/**
+ * SECTION-LAYER WIPE
+ *
+ * Every section is a layer (<Layer>, components/Layer.tsx) carrying its own complete set of
+ * surface tokens (data-surface). Under each layer sits a plain field in the PREVIOUS
+ * layer's surface colour; the layer itself — background and all its text — is revealed by
+ * `clip-path: inset(<front> 0 0 0)`. So text is never half on one colour: incoming text lives
+ * inside the incoming layer and appears with it.
+ *
+ * Geometry (WIPE in motion.ts, measured): the front enters at the viewport bottom when the
+ * layer's top reaches WIPE.startAt of the viewport, and reaches the layer's top WIPE.span of
+ * a viewport of scroll later.
+ *
+ * Driven from gsap.ticker — the same loop that runs Lenis (lib/scroll.ts) — writing one
+ * custom property per layer per frame, only when it changes. No React state, no layout
+ * reads per frame: layer positions are measured on ScrollTrigger refresh.
+ *
+ * Also owns "the current surface": the layer whose colour has reached the fixed header. It
+ * sets <html data-surface> (so the chrome takes that surface's tokens) and <meta theme-color>.
+ *
+ * Reduced motion: no clip at all; each section simply shows its own colour, and the current
+ * surface still switches (instantly) for the chrome.
+ */
+
+type LayerRec = { el: HTMLElement; body: HTMLElement; under: HTMLElement; top: number; clip: string }
+
+const layers: LayerRec[] = []
+let raf = false
+let reduce = false
+let lastY = NaN
+let lastVh = NaN
+let current: HTMLElement | null = null
+
+const channelsToHex = (c: string) =>
+  '#' + c.trim().split(/\s+/).map((n) => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase()
+
+function headerBottom() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0
+}
+
+/** Positions + under-colours. On register, refresh and resize — never per frame. */
+function measure() {
+  const y = window.scrollY
+  for (const l of layers) l.top = l.el.getBoundingClientRect().top + y
+  layers.sort((a, b) => a.top - b.top)
+  layers.forEach((l, i) => {
+    const prev = layers[i - 1]
+    // the field under this layer is the previous layer's surface colour
+    l.under.style.backgroundColor = prev
+      ? `rgb(${getComputedStyle(prev.body).getPropertyValue('--paper').trim()})`
+      : 'transparent'
+  })
+  lastY = NaN // force the next tick to repaint
+}
+
+function setCurrent(el: HTMLElement) {
+  if (el === current) return
+  current = el
+  const root = document.documentElement
+  const surface = el.dataset.surface
+  if (surface) root.dataset.surface = surface
+  else delete root.dataset.surface
+  const hex = channelsToHex(getComputedStyle(el.querySelector('[data-layer-body]')!).getPropertyValue('--paper'))
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hex)
+}
+
+function tick() {
+  const y = window.scrollY
+  const vh = window.innerHeight
+  if (y === lastY && vh === lastVh) return
+  lastY = y
+  lastVh = vh
+  const head = headerBottom()
+  let cur: LayerRec | null = null
+  for (let i = 0; i < layers.length; i++) {
+    const l = layers[i]
+    const top = l.top - y // layer top in the viewport
+    let clip = 'none'
+    if (!reduce && i > 0) {
+      const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
+      // inset shrinks linearly from (1 - startAt)·vh to 0: front from viewport bottom to layer top
+      clip = p >= 1 ? 'none' : `inset(${Math.round((1 - p) * (1 - WIPE.startAt) * vh)}px 0 0 0)`
+    }
+    if (clip !== l.clip) {
+      l.clip = clip
+      l.body.style.setProperty('--clip', clip)
+    }
+    // the surface under the header: the last layer whose colour front has reached it
+    const front = clip === 'none' ? top : top + parseFloat(clip.slice(6))
+    if (front <= head + 1) cur = l
+  }
+  setCurrent((cur ?? layers[0])?.el ?? document.documentElement)
+}
+
+/** Registers a layer element; returns an unregister. Called by <Layer>. */
+export function registerLayer(el: HTMLElement) {
+  const body = el.querySelector<HTMLElement>('[data-layer-body]')!
+  const under = el.querySelector<HTMLElement>('[data-layer-under]')!
+  const rec: LayerRec = { el, body, under, top: 0, clip: '' }
+  layers.push(rec)
+  if (!raf) {
+    raf = true
+    reduce = prefersReducedMotion()
+    gsap.ticker.add(tick)
+    ScrollTrigger.addEventListener('refresh', measure)
+    window.addEventListener('resize', measure)
+  }
+  measure()
+  return () => {
+    const i = layers.indexOf(rec)
+    if (i >= 0) layers.splice(i, 1)
+    body.style.removeProperty('--clip')
+    if (current === el) current = null
+    if (!layers.length && raf) {
+      raf = false
+      gsap.ticker.remove(tick)
+      ScrollTrigger.removeEventListener('refresh', measure)
+      window.removeEventListener('resize', measure)
+      delete document.documentElement.dataset.surface
+    } else measure()
+  }
+}

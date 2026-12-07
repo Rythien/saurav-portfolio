@@ -106,6 +106,27 @@ export const TICKER = {
   follow: 0.08,
 } as const
 
+/**
+ * SECTION WIPE: these numbers were MEASURED from the reference (docs/reference-notes.md §3),
+ * not chosen. 1440×900, real wheel input, 50 px steps across two boundaries.
+ *
+ * Each section is a layer in its own colours. Its colour field (and the text inside it) is
+ * revealed by a clip-path whose front enters at the bottom of the screen and sweeps up.
+ */
+export const WIPE = {
+  /** The wipe starts when the incoming section's top reaches this fraction of the viewport (mid-screen). Measured: 0.48–0.50. */
+  startAt: 0.5,
+  /** Scroll distance the wipe takes, as a fraction of viewport height. Measured: 350–400 px at 900 px → 0.39–0.44. */
+  span: 0.4,
+  /**
+   * Front speed as a multiple of scroll speed. Measured: 2.0× and 2.29×.
+   * Not an input: with startAt and span driving a linear inset, the front moves at
+   * 1 + (1 − startAt) / span = 2.25×, inside the measured range. Kept as the cross-check
+   * the wipe test asserts against.
+   */
+  frontSpeed: 2,
+} as const
+
 export const SKEW = {
   /** Degrees of skewY per px/frame of scroll velocity, before the clamp. */
   perVelocity: 0.06,
