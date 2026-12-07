@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss'
-import plugin from 'tailwindcss/plugin'
-import { DUR, EASE, SCROLL_FX } from './src/lib/motion'
+import plugin from 'tailwindcss/plugin.js' // explicit file: scripts/contrast.mjs imports this config under Node ESM
+import { DUR, EASE, SCROLL_FX } from './src/lib/motion.ts'
 
 const s = (sec: number) => `${Math.round(sec * 1000)}ms`
 
@@ -38,11 +38,57 @@ export const BASE_SURFACE: SurfaceTokens = {
   panel: '#F8F9FB', // cards, a step lighter than paper
 }
 
+/**
+ * THE ROTATION (docs/rotation.md has the contrast table, every pair on every surface).
+ * Chapters 01–03 rotate paper → red → blue, one change per section. Chapter 04 is the
+ * site's single descent, into `night`, the game's own near-black.
+ *
+ *  - paper: BASE_SURFACE above (his A1/A2 palette).
+ *  - red: his signal as a field. STATEMENT-ONLY: display type only. No body copy, no
+ *    mono labels, no small numbers. Ink is near-black (4.58:1), the accent word is paper (3.77:1).
+ *  - blue: a deep blue-ink, not the reference's. His signal stays the one accent (3.74:1,
+ *    display only); body text is paper (14.10:1).
+ *  - night: chapter 04 only, the game's #050507.
+ * Tie-breaks between passing options were made by the taste skill (see docs/rotation.md).
+ */
+export const SURFACES: Record<string, SurfaceTokens> = {
+  red: {
+    paper: '#E5370C',
+    'paper-2': '#E5370C',
+    ink: '#0A0B0D',
+    'ink-2': '#0A0B0D', // no secondary text on a statement surface
+    rule: 'rgb(10 11 13 / 0.24)',
+    signal: '#EEF0F3', // the accent word, display only
+    panel: '#E5370C', // no cards on a statement surface
+  },
+  blue: {
+    paper: '#0F1E4A',
+    'paper-2': '#16285C',
+    ink: '#EEF0F3',
+    'ink-2': '#B9C3DB',
+    rule: 'rgb(238 240 243 / 0.18)',
+    signal: '#E5370C',
+    panel: '#18295E',
+  },
+  night: {
+    paper: '#050507',
+    'paper-2': '#0E0E12',
+    ink: '#EEF0F3',
+    'ink-2': '#B4B8C2',
+    rule: 'rgb(238 240 243 / 0.16)',
+    signal: '#E5370C',
+    panel: '#121218',
+  },
+}
+
+/** Surfaces restricted to display type. The fixed chrome (header, labels) never adopts these. */
+export const ROLES: Record<string, 'statement' | 'full'> = { red: 'statement' }
+
 const channels = (hex: string) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
 
 /** CSS custom properties for one surface. */
-export const surfaceVars = (t: SurfaceTokens) => ({
+export const surfaceVars = (t: SurfaceTokens, statementOnly = false) => ({
   '--paper': channels(t.paper),
   '--paper-2': channels(t['paper-2']),
   '--ink': channels(t.ink),
@@ -50,6 +96,7 @@ export const surfaceVars = (t: SurfaceTokens) => ({
   '--rule': t.rule,
   '--signal': channels(t.signal),
   '--panel': channels(t.panel),
+  '--statement-only': statementOnly ? '1' : '0',
 })
 
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
@@ -129,6 +176,8 @@ export default {
     plugin(({ addBase, addUtilities, addComponents }) => {
       // :root carries the base surface; any [data-surface] subtree overrides it
       addBase({ ':root': surfaceVars(BASE_SURFACE) })
+      // one rule per rotation surface; [data-surface] on a Layer (or <html>, for the chrome)
+      addBase(Object.fromEntries(Object.entries(SURFACES).map(([n, s]) => [`[data-surface="${n}"]`, surfaceVars(s, ROLES[n] === 'statement')])))
       addUtilities({
         '.stretch-wide': { 'font-stretch': '125%' },
         '.stretch-normal': { 'font-stretch': '100%' },

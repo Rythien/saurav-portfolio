@@ -91,7 +91,8 @@ function tick() {
     }
     // the surface under the header: the last layer whose colour front has reached it
     const front = clip === 'none' ? top : top + parseFloat(clip.slice(6))
-    if (front <= head + 1) cur = l
+    // the chrome never adopts a statement-only surface (no labels on red): it keeps the last full one
+    if (front <= head + 1 && getComputedStyle(l.body).getPropertyValue('--statement-only').trim() !== '1') cur = l
   }
   setCurrent((cur ?? layers[0])?.el ?? document.documentElement)
 }
