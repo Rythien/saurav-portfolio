@@ -96,6 +96,8 @@ export const MAGNET = {
 export const TICKER = {
   /** Resting speed of every ticker. */
   pxPerSecond: 48,
+  /** Photo band: a slow breath between sections, not a scroll moment. */
+  photoPxPerSecond: 16,
   /** Footer ticker: extra speed per px/frame of scroll velocity. */
   boostPerVelocity: 0.12,
   /** Footer ticker: ceiling on timeScale. */

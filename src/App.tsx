@@ -1,4 +1,7 @@
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import HeroSection from './sections/HeroSection'
+import PhotoBand from './sections/PhotoBand'
 import AboutSection from './sections/AboutSection'
 import ServicesSection from './sections/ServicesSection'
 import ProjectsSection from './sections/ProjectsSection'
@@ -7,11 +10,16 @@ import Footer from './sections/Footer'
 import CursorGlow from './components/CursorGlow'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
+import { scrollState } from './lib/scroll'
 import { useVelocitySkew } from './lib/useVelocitySkew'
 
-export default function App() {
-  useVelocitySkew()
+// NIGHT is its own chunk: the DAY bundle does not carry the game.
+const Night = lazy(() => import('./night/Night'))
 
+const isNight = () => location.hash === '#night'
+
+function Day() {
+  useVelocitySkew() // re-binds whenever DAY mounts (its [data-skew] elements are new each time)
   return (
     <>
       <Preloader />
@@ -19,6 +27,7 @@ export default function App() {
       <CursorGlow />
       <main className="relative">
         <HeroSection />
+        <PhotoBand />
         <AboutSection />
         <ServicesSection />
         <ProjectsSection />
@@ -26,5 +35,54 @@ export default function App() {
       </main>
       <Footer />
     </>
+  )
+}
+
+/**
+ * DAY (portfolio) or NIGHT (game). NIGHT replaces the page entirely — DAY unmounts, so
+ * nothing runs underneath — and leaving returns to the same scroll position.
+ * Entry for now is /#night; the DAY|NIGHT toggle pill comes with the rest of Part B.
+ */
+export default function App() {
+  const [night, setNight] = useState(isNight)
+  const dayY = useRef(0)
+
+  useEffect(() => {
+    const onHash = () => {
+      if (isNight() && !night) dayY.current = window.scrollY
+      setNight(isNight())
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [night])
+
+  useEffect(() => {
+    const lenis = scrollState.lenis
+    if (night) {
+      lenis?.stop()
+      return
+    }
+    // back to DAY: re-measure the freshly mounted triggers, then restore the position
+    const id = requestAnimationFrame(() => {
+      lenis?.start()
+      lenis?.resize() // Lenis caches the scroll limit; NIGHT left it at one screen tall
+      ScrollTrigger.refresh()
+      if (lenis) lenis.scrollTo(dayY.current, { immediate: true, force: true })
+      else window.scrollTo(0, dayY.current)
+    })
+    return () => cancelAnimationFrame(id)
+  }, [night])
+
+  const exitNight = () => {
+    history.pushState(null, '', location.pathname + location.search)
+    setNight(false)
+  }
+
+  return night ? (
+    <Suspense fallback={<div className="fixed inset-0 bg-[#050507]" />}>
+      <Night onExit={exitNight} />
+    </Suspense>
+  ) : (
+    <Day />
   )
 }
