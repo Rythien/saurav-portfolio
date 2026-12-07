@@ -56,10 +56,11 @@ function measure() {
   layers.sort((a, b) => a.top - b.top)
   layers.forEach((l, i) => {
     const prev = layers[i - 1]
-    // the field under this layer is the previous layer's surface colour
-    l.under.style.backgroundColor = prev
-      ? `rgb(${getComputedStyle(prev.body).getPropertyValue('--paper').trim()})`
-      : 'transparent'
+    // the field under this layer is the previous layer's surface: its colour and its chrome copy
+    if (prev?.el.dataset.surface) {
+      l.under.dataset.surface = prev.el.dataset.surface
+      l.under.hidden = false
+    } else l.under.hidden = true
   })
   lastY = NaN // force the next tick to repaint
 }

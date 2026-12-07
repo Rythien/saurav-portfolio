@@ -7,6 +7,9 @@ import ServicesSection from './sections/ServicesSection'
 import ProjectsSection from './sections/ProjectsSection'
 import ContactSection from './sections/ContactSection'
 import Footer from './sections/Footer'
+import ChapterTitle from './sections/chapter01/ChapterTitle'
+import Education from './sections/chapter01/Education'
+import Layer from './components/Layer'
 import CursorGlow from './components/CursorGlow'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
@@ -26,12 +29,24 @@ function Day() {
       <Header />
       <CursorGlow />
       <main className="relative">
-        <HeroSection />
-        <PhotoBand />
-        <AboutSection />
-        <ServicesSection />
-        <ProjectsSection />
-        <ContactSection />
+        {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → blue. docs/section-map.md */}
+        <Layer as="div" surface="paper">
+          <HeroSection />
+        </Layer>
+        <Layer as="div" surface="red">
+          <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." />
+        </Layer>
+        <Layer as="div" surface="blue">
+          <Education />
+        </Layer>
+        {/* Chapters 02-04 are not built yet: the existing sections, unchanged, on one paper layer */}
+        <Layer as="div" surface="paper">
+          <PhotoBand />
+          <AboutSection />
+          <ServicesSection />
+          <ProjectsSection />
+          <ContactSection />
+        </Layer>
       </main>
       <Footer />
     </>

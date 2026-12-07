@@ -1,4 +1,3 @@
-import { GraduationCap } from 'lucide-react'
 import TerminalCard from '../components/TerminalCard'
 import { SectionHead } from '../components/Statement'
 import { PROFILE } from '../profile'
@@ -39,19 +38,8 @@ export default function AboutSection() {
               ]}
             />
 
-            <div className="grid items-end gap-8 sm:grid-cols-[auto_minmax(0,1fr)]">
-              <figure className="w-44 rotate-[-3deg] rounded-lg border border-rule bg-panel p-2 pb-3">
-                <img
-                  src={PROFILE.graduationPhoto}
-                  alt={`${PROFILE.firstName} at his Kaplan Business School graduation`}
-                  loading="lazy"
-                  className="aspect-[4/5] w-full rounded object-cover"
-                />
-                <figcaption className="label mt-2 flex items-center justify-center gap-1.5 text-ink">
-                  <GraduationCap size={16} aria-hidden />
-                  M.IT · Kaplan
-                </figcaption>
-              </figure>
+            <div>
+              {/* the graduation photo now lives in chapter 01 (Education) */}
 
               <dl className="grid grid-cols-3 gap-4 border-t border-rule pt-6">
                 {PROFILE.stats.map((s) => (

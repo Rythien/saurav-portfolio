@@ -33,6 +33,8 @@ const VIEWPORTS = [
     // Mid-veil frame (first visit this session)
     await page.waitForTimeout(450)
     if (vp.name !== '390-bars') await page.screenshot({ path: path.join(out, `a1-${vp.name}-preloader.png`) })
+    // stage d: the preloader is now an ENTER gate; go through it the way a visitor would
+    await page.keyboard.press('Enter')
 
     await page.waitForTimeout(2600)
     await page.evaluate(() => document.fonts.ready)

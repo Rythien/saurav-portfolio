@@ -29,7 +29,11 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
   useLayoutEffect(() => registerLayer(ref.current!), [])
   return (
     <Tag ref={ref} data-layer="" data-surface={surface} className={`relative ${className ?? ''}`} {...rest}>
-      <div data-layer-under="" aria-hidden className="pointer-events-none absolute inset-0" />
+      {/* the previous surface, in full: its colour AND its chrome copy, so the wordmark and spine run
+          on unbroken until the wipe front replaces them (data-surface set by lib/wipe.ts) */}
+      <div data-layer-under="" aria-hidden className="pointer-events-none absolute inset-0 bg-paper [clip-path:inset(0px_0px_0px_0px)]">
+        <LayerChrome />
+      </div>
       <div data-layer-body="" className={`relative bg-paper text-ink [clip-path:var(--clip,inset(0px_0px_0px_0px))] pr-[var(--gutter-r)] ${bodyClassName ?? ''}`}>
         <LayerChrome />
         {children}

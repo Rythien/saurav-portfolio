@@ -185,10 +185,11 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
       if (vp.touch) await page.touchscreen.tap(link.x, link.y)
       else { await page.mouse.move(link.x, link.y, { steps: 6 }); await page.waitForTimeout(HOVER_MS); await page.mouse.down(); await page.mouse.up() }
       await page.waitForTimeout(SETTLE_MS)
-      const r = await page.evaluate((hash) => { const el = document.querySelector(hash); const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')); return { top: Math.round(el.getBoundingClientRect().top), want: hh + 48, atTop: scrollY < 2, open: !!document.getElementById('chapter-menu') } }, link.href)
+      const r = await page.evaluate((hash) => { const el = document.querySelector(hash); const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')); return { top: Math.round(el.getBoundingClientRect().top), want: hh + 48, atTop: scrollY < 2, atBottom: Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight)) < 2, open: !!document.getElementById('chapter-menu') } }, link.href)
       const where = `[${vp.name}] menu "${link.text}" (${link.href})`
       if (r.open) failures.push(`${where}: menu still open after choosing a chapter`)
-      if (!(Math.abs(r.top - r.want) <= 2 || (link.href === '#home' && r.atTop))) failures.push(`${where}: target top ${r.top}px, want ${r.want}px`)
+      // a target near the page end cannot reach header + 48: the page bottoms out first
+      if (!(Math.abs(r.top - r.want) <= 2 || (link.href === '#home' && r.atTop) || (r.atBottom && r.top >= 0 && r.top > r.want))) failures.push(`${where}: target top ${r.top}px, want ${r.want}px`)
       tested.set(`menu → ${link.href}`, (tested.get(`menu → ${link.href}`) || 0) + 1)
     }
     if (errors.length) failures.push(`[${vp.name}] page errors: ${errors.join(' | ')}`)
