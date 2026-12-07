@@ -73,7 +73,14 @@ export default function ChapterMenu({ open, onClose, returnFocus }: { open: bool
                 <a
                   href={c.anchor}
                   aria-current={now ? 'true' : undefined}
-                  onClick={onClose}
+                  onClick={() => {
+                    // resume scrolling HERE, before the document-level anchor handler (lib/scroll.ts) runs:
+                    // React's unmount cleanup does it too, but in Firefox (touch) it ran after the anchor
+                    // handler, so Lenis was still stopped and dropped the scroll
+                    setInert(false)
+                    scrollState.lenis?.start()
+                    onClose()
+                  }}
                   className="group relative inline-flex items-baseline gap-4 md:gap-8"
                 >
                   <span className="visual label tabular-nums text-ink">{c.n}</span>

@@ -1,6 +1,8 @@
 // A2 check: measures each scroll moment in a real browser and screenshots each section.
 // Usage: node scripts/check-a2.cjs <outDir> [baseUrl]
-const { chromium } = require('playwright')
+const { launch, contextOptions, ENGINE } = require('./lib/browser.cjs')
+console.log(`engine: ${ENGINE}`)
+void contextOptions
 const path = require('path')
 const out = process.argv[2] || '.'
 const base = process.argv[3] || 'http://localhost:5173/'
@@ -25,7 +27,7 @@ const wheelTo = async (page, targetY) => {
 }
 
 ;(async () => {
-  const browser = await chromium.launch({ channel: 'msedge' })
+  const browser = await launch()
   let fail = false
   const check = (vp, name, ok, detail) => {
     if (!ok) fail = true

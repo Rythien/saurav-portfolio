@@ -14,7 +14,9 @@
  *   node scripts/check-contrast-dom.cjs --preview   builds nothing; serves dist/ itself
  * Exit code 1 on any failure.
  */
-const { chromium } = require('playwright')
+const { launch, contextOptions, ENGINE } = require('./lib/browser.cjs')
+console.log(`engine: ${ENGINE}`)
+void contextOptions
 const { spawn } = require('node:child_process')
 
 const STOPS = 14
@@ -37,7 +39,7 @@ async function withServer(fn) {
 }
 
 withServer(async (base) => {
-  const browser = await chromium.launch({ channel: 'msedge' })
+  const browser = await launch()
   const failures = new Map()
   let checked = 0
   for (const vp of [{ w: 1440, h: 900 }, { w: 390, h: 844 }]) {

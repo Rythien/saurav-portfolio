@@ -1,0 +1,60 @@
+// npm run verify: the whole check suite, in order, in both engines. Nothing to remember.
+//   1. build (tsc + vite)            2. token contrast table (scripts/contrast.mjs)
+//   3. a dev server on its own port (the A2 and click checks use dev-only scroll handles)
+//   4. for Edge, then Firefox: rendered contrast, A2 choreography, real-click check
+//   5. a summary; exit 1 if anything failed
+// One browser at a time (the machine is short on memory). Edge-only extras (shoot-hero,
+// check-b1, captures) stay separate: they are not pass/fail gates for every change.
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const PORT = 5174
+const BASE = `http://localhost:${PORT}/`
+const shots = mkdtempSync(join(tmpdir(), 'verify-'))
+const results = []
+
+const run = (label, cmd, args, env = {}) => {
+  console.log(`\n━━ ${label}`)
+  const t0 = Date.now()
+  const r = spawnSync(cmd, args, { stdio: 'inherit', env: { ...process.env, ...env }, shell: process.platform === 'win32' && cmd === 'npm' })
+  const ok = r.status === 0
+  results.push({ label, ok, s: ((Date.now() - t0) / 1000).toFixed(0) })
+  return ok
+}
+
+if (!run('build', 'npm', ['run', 'build'])) finish()
+run('token contrast table', process.execPath, ['scripts/contrast.mjs'])
+
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+try {
+  let up = false
+  for (let i = 0; i < 120 && !up; i++) {
+    try {
+      up = (await fetch(BASE)).ok
+    } catch {
+      await new Promise((r) => setTimeout(r, 250))
+    }
+  }
+  if (!up) results.push({ label: `dev server on :${PORT}`, ok: false, s: '-' })
+  else {
+    for (const engine of ['edge', 'firefox']) {
+      const env = { ENGINE: engine }
+      run(`[${engine}] rendered contrast`, process.execPath, ['scripts/check-contrast-dom.cjs', BASE], env)
+      run(`[${engine}] A2 choreography`, process.execPath, ['scripts/check-a2.cjs', shots, BASE], env)
+      run(`[${engine}] real clicks`, process.execPath, ['scripts/click-check.cjs', BASE], env)
+    }
+  }
+} finally {
+  server.kill()
+}
+finish()
+
+function finish() {
+  console.log('\n━━ verify summary')
+  for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.label}  (${r.s}s)`)
+  const failed = results.filter((r) => !r.ok).length
+  console.log(failed ? `\n${failed} step(s) FAILED` : '\nAll steps passed in both engines.')
+  process.exit(failed ? 1 : 0)
+}

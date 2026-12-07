@@ -15,7 +15,7 @@
  *
  * Usage: node scripts/click-check.cjs [baseUrl]
  */
-const { chromium } = require('playwright')
+const { launch, contextOptions, ENGINE } = require('./lib/browser.cjs')
 
 const base = process.argv[2] || 'http://localhost:5173/'
 const VIEWPORTS = [
@@ -28,17 +28,17 @@ const SETTLE_MS = 1700 // > DUR.grand for Lenis anchor scrolls
 const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
 
 ;(async () => {
-  const browser = await chromium.launch({ channel: 'msedge' })
+  const browser = await launch()
   const failures = []
   const tested = new Map() // key → count
   const covered = new Set()
 
   for (const vp of VIEWPORTS) {
-    const ctx = await browser.newContext({
+    const ctx = await browser.newContext(contextOptions({
       viewport: { width: vp.width, height: vp.height },
       isMobile: vp.touch,
       hasTouch: vp.touch,
-    })
+    }))
     // External pages get a stub so the new tab keeps its real URL but nothing loads
     await ctx.route(/^https?:\/\/(?!localhost)/, (r) =>
       r.request().resourceType() === 'document'
@@ -197,7 +197,7 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
   }
   await browser.close()
 
-  console.log(`clicks performed on ${tested.size} distinct controls, ${[...tested.values()].reduce((a, b) => a + b, 0)} presses total`)
+  console.log(`[${ENGINE}] clicks performed on ${tested.size} distinct controls, ${[...tested.values()].reduce((a, b) => a + b, 0)} presses total`)
   for (const [k, n] of tested) console.log(`  ${String(n).padStart(3)}× ${k}`)
   if (covered.size) {
     console.log(`\nCOVERED (visible, but something else is on top at the centre; not pressed):`)
