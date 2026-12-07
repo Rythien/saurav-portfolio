@@ -92,14 +92,16 @@ export default function ProjectsSection() {
         }
       })
       const scaleCards = () => {
-        const mid = window.innerWidth / 2
+        // centre of the pinned container (it stops short of the wordmark gutter at ≥ xl)
+        const pr = pin.getBoundingClientRect()
+        const mid = pr.left + pr.width / 2
         cards.forEach((c, i) => {
           const r = c.getBoundingClientRect()
           const d = Math.abs(r.left + r.width / 2 - mid) / (r.width / (gsap.getProperty(c, 'scaleX') as number))
           setScale[i](1 - (1 - SCROLL_FX.cardFrom) * Math.min(d, 1))
         })
       }
-      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth)
+      const distance = () => Math.max(0, track.scrollWidth - pin.clientWidth)
 
       gsap.to(track, {
         x: () => -distance(),
@@ -145,7 +147,7 @@ export default function ProjectsSection() {
           className={
             reduce
               ? 'flex flex-col gap-6 [--card-w:100%] [&>article]:h-[min(88svh,760px)]'
-              : 'flex h-full w-max items-stretch gap-5 px-[calc((100vw-var(--card-w))/2)] will-change-transform md:gap-8'
+              : 'flex h-full w-max items-stretch gap-5 px-[calc((100%-var(--card-w))/2)] will-change-transform md:gap-8'
           }
         >
           {PROJECTS.map((p) => (

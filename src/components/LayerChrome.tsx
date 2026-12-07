@@ -1,0 +1,48 @@
+import { useLayoutEffect, useRef } from 'react'
+import { CHAPTERS } from '../lib/chapters'
+import { registerSpine, useCurrentChapter } from '../lib/spine'
+import { PROFILE } from '../profile'
+
+/**
+ * Per-layer fixed chrome: the spine and the vertical wordmark.
+ *
+ * Rendered inside every <Layer> body and position:fixed, so the layer's wipe clip-path clips
+ * it: each copy is visible exactly where its layer is, in that layer's tokens. They recolour at
+ * the wipe front instead of fighting it, and their contrast is always that surface's own.
+ *
+ *  - Spine (left edge, inside the page padding): rule, four chapter ticks, a signal playhead on
+ *    the heading-reveal line, and the current chapter set vertically beside it. The label is
+ *    hidden on statement-only surfaces (no mono labels on red) and below md.
+ *  - Wordmark (right edge, ≥ xl only): the alias, vertical, in the condensed chapter register.
+ *    Layer bodies reserve a right gutter for it (--gutter-r) so it never overlaps content.
+ *
+ * Decorative and duplicated per layer: aria-hidden, pointer-events none.
+ */
+export default function LayerChrome() {
+  const ref = useRef<HTMLDivElement>(null)
+  const ch = useCurrentChapter()
+
+  useLayoutEffect(() => registerSpine([...ref.current!.querySelectorAll<HTMLElement>('[data-tick]')]), [])
+
+  return (
+    <div ref={ref} aria-hidden className="pointer-events-none">
+      {/* rule + chapter ticks */}
+      <div className="fixed bottom-4 left-2 top-[calc(var(--header-h)+1rem)] z-[1] w-px bg-ink/30 md:left-3">
+        {CHAPTERS.map((c) => (
+          <span key={c.n} data-tick className="absolute -left-1 top-0 h-px w-[9px] bg-ink" />
+        ))}
+      </div>
+      {/* playhead on the heading-reveal line, with the current chapter */}
+      <div className="fixed left-2 top-[75svh] z-[1] md:left-3">
+        <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />
+        <span data-chrome-label className="label absolute left-2 top-2 hidden whitespace-nowrap text-ink [writing-mode:vertical-rl] md:block">
+          {CHAPTERS[ch].n} {CHAPTERS[ch].name}
+        </span>
+      </div>
+      {/* the alias, vertical, in its reserved right gutter */}
+      <p className="chapter-title fixed right-4 top-[calc(var(--header-h)+1.5rem)] z-[1] hidden whitespace-nowrap text-wordmark text-ink [writing-mode:vertical-rl] xl:block">
+        {PROFILE.alias}
+      </p>
+    </div>
+  )
+}

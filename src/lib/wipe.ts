@@ -22,7 +22,7 @@ import { WIPE, prefersReducedMotion } from './motion'
  * Also owns "the current surface": the layer whose colour has reached the fixed header. It
  * sets <html data-surface> (so the chrome takes that surface's tokens) and <meta theme-color>.
  *
- * Reduced motion: no clip at all; each section simply shows its own colour, and the current
+ * Reduced motion: no wipe; each section simply shows its own colour (clipped only to its own box), and the current
  * surface still switches (instantly) for the chrome.
  */
 
@@ -34,6 +34,13 @@ let reduce = false
 let lastY = NaN
 let lastVh = NaN
 let current: HTMLElement | null = null
+
+/**
+ * A finished (or first, or reduced-motion) layer still clips to its own box: its per-layer
+ * fixed chrome (spine, wordmark: components/LayerChrome.tsx) must show only where the layer
+ * shows. Chromium clips position:fixed descendants with an ancestor clip-path (verified).
+ */
+const FULL = 'inset(0px 0px 0px 0px)'
 
 const channelsToHex = (c: string) =>
   '#' + c.trim().split(/\s+/).map((n) => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase()
@@ -79,18 +86,18 @@ function tick() {
   for (let i = 0; i < layers.length; i++) {
     const l = layers[i]
     const top = l.top - y // layer top in the viewport
-    let clip = 'none'
+    let clip = FULL
     if (!reduce && i > 0) {
       const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
       // inset shrinks linearly from (1 - startAt)·vh to 0: front from viewport bottom to layer top
-      clip = p >= 1 ? 'none' : `inset(${Math.round((1 - p) * (1 - WIPE.startAt) * vh)}px 0 0 0)`
+      clip = p >= 1 ? FULL : `inset(${Math.round((1 - p) * (1 - WIPE.startAt) * vh)}px 0px 0px 0px)`
     }
     if (clip !== l.clip) {
       l.clip = clip
       l.body.style.setProperty('--clip', clip)
     }
     // the surface under the header: the last layer whose colour front has reached it
-    const front = clip === 'none' ? top : top + parseFloat(clip.slice(6))
+    const front = top + parseFloat(clip.slice(6))
     // the chrome never adopts a statement-only surface (no labels on red): it keeps the last full one
     if (front <= head + 1 && getComputedStyle(l.body).getPropertyValue('--statement-only').trim() !== '1') cur = l
   }

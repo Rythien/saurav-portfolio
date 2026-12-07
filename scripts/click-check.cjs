@@ -156,6 +156,15 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
             (Math.abs(r.top - r.want) <= 2 || (t.href === '#home' && r.atTop) || (r.atBottom && r.top >= 0 && r.top < r.want))
           if (!landed) failures.push(`${where}: target top ${r.top}px, want ${r.want}px`)
           if (r.hash !== t.href) failures.push(`${where}: URL hash is "${r.hash}"`)
+        } else if (t.expect === 'menu') {
+          // MENU: the press opens the chapter dialog; Escape closes it and focus returns to MENU
+          const opened = await page.locator('#chapter-menu').isVisible().catch(() => false)
+          if (!opened) failures.push(`${where}: chapter menu did not open`)
+          await page.keyboard.press('Escape')
+          await page.waitForTimeout(150)
+          const st = await page.evaluate(() => ({ open: !!document.getElementById('chapter-menu'), focus: document.activeElement?.getAttribute('data-expect') }))
+          if (st.open) failures.push(`${where}: Escape did not close the chapter menu`)
+          if (st.focus !== 'menu') failures.push(`${where}: focus did not return to MENU after Escape`)
         } else if (t.expect) {
           failures.push(`${where}: data-expect "${t.expect}" not implemented in checker`)
         } else {
@@ -163,6 +172,24 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
         }
         tested.set(key, (tested.get(key) || 0) + 1)
       }
+    }
+    // the chapter menu's links are only on screen while it is open: press each one for real
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate(() => (window.__lenis ? window.__lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0)))
+      await page.waitForTimeout(300)
+      const menuBtn = await page.evaluate(() => { const r = document.querySelector('[data-expect=menu]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+      if (vp.touch) await page.touchscreen.tap(menuBtn.x, menuBtn.y)
+      else { await page.mouse.move(menuBtn.x, menuBtn.y, { steps: 4 }); await page.waitForTimeout(HOVER_MS); await page.mouse.down(); await page.mouse.up() }
+      await page.waitForTimeout(900) // menu items finish entering
+      const link = await page.evaluate((k) => { const a = document.querySelectorAll('#chapter-menu a')[k]; const r = a.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, href: a.getAttribute('href'), text: a.textContent.trim() } }, i)
+      if (vp.touch) await page.touchscreen.tap(link.x, link.y)
+      else { await page.mouse.move(link.x, link.y, { steps: 6 }); await page.waitForTimeout(HOVER_MS); await page.mouse.down(); await page.mouse.up() }
+      await page.waitForTimeout(SETTLE_MS)
+      const r = await page.evaluate((hash) => { const el = document.querySelector(hash); const hh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')); return { top: Math.round(el.getBoundingClientRect().top), want: hh + 48, atTop: scrollY < 2, open: !!document.getElementById('chapter-menu') } }, link.href)
+      const where = `[${vp.name}] menu "${link.text}" (${link.href})`
+      if (r.open) failures.push(`${where}: menu still open after choosing a chapter`)
+      if (!(Math.abs(r.top - r.want) <= 2 || (link.href === '#home' && r.atTop))) failures.push(`${where}: target top ${r.top}px, want ${r.want}px`)
+      tested.set(`menu → ${link.href}`, (tested.get(`menu → ${link.href}`) || 0) + 1)
     }
     if (errors.length) failures.push(`[${vp.name}] page errors: ${errors.join(' | ')}`)
     await ctx.close()

@@ -93,7 +93,8 @@ const wheelTo = async (page, targetY) => {
       await page.waitForTimeout(500)
       const s = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('#projects [data-card]')]
-        const mid = innerWidth / 2
+        const pinBox = cards[0].parentElement.parentElement.getBoundingClientRect()
+        const mid = pinBox.left + pinBox.width / 2
         const pinTop = cards[0].parentElement.parentElement.getBoundingClientRect().top
         const info = cards.map((c) => { const r = c.getBoundingClientRect(); return { d: Math.abs(r.left + r.width / 2 - mid), s: new DOMMatrix(getComputedStyle(c).transform).a } })
         const centred = info.reduce((a, b) => (a.d < b.d ? a : b))

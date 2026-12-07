@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ElementType, type HTMLAttributes, type ReactNode } from 'react'
 import { registerLayer } from '../lib/wipe'
+import LayerChrome from './LayerChrome'
 
 type LayerProps = HTMLAttributes<HTMLElement> & {
   /** Surface name (see SURFACES in tailwind.config.ts). Omit for the :root base surface. */
@@ -29,7 +30,8 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
   return (
     <Tag ref={ref} data-layer="" data-surface={surface} className={`relative ${className ?? ''}`} {...rest}>
       <div data-layer-under="" aria-hidden className="pointer-events-none absolute inset-0" />
-      <div data-layer-body="" className={`relative bg-paper text-ink [clip-path:var(--clip,none)] ${bodyClassName ?? ''}`}>
+      <div data-layer-body="" className={`relative bg-paper text-ink [clip-path:var(--clip,inset(0px_0px_0px_0px))] pr-[var(--gutter-r)] ${bodyClassName ?? ''}`}>
+        <LayerChrome />
         {children}
       </div>
     </Tag>

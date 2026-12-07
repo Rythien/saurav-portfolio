@@ -99,6 +99,9 @@ export const surfaceVars = (t: SurfaceTokens, statementOnly = false) => ({
   '--statement-only': statementOnly ? '1' : '0',
 })
 
+/** The vertical wordmark's size: one value feeds both the type token and the gutter it needs. */
+const WORDMARK_SIZE = 'clamp(4rem, 1rem + 11svh, 9rem)'
+
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
 
 /**
@@ -146,7 +149,7 @@ export default {
         'chapter-xl': ['clamp(3.5rem, 1.25rem + 10.5vw, 13rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
         'chapter-l': ['clamp(3rem, 1rem + 9vw, 10rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
         // the vertical wordmark is sized from viewport HEIGHT: its length runs along the screen's height
-        wordmark: ['clamp(4rem, 1rem + 11svh, 9rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
+        wordmark: [WORDMARK_SIZE, { lineHeight: '0.8', letterSpacing: '-0.01em' }],
         'display-l': ['clamp(2.25rem, 0.6rem + 5.4vw, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
       },
       opacity: {
@@ -184,6 +187,10 @@ export default {
       // :root carries the base surface; any [data-surface] subtree overrides it
       addBase({ ':root, [data-surface="paper"]': surfaceVars(BASE_SURFACE) })
       // one rule per rotation surface; [data-surface] on a Layer (or <html>, for the chrome)
+      // the right gutter layer bodies keep clear for the wordmark (shown ≥ xl only)
+      addBase({ ':root': { '--gutter-r': '0px' }, '@media (min-width: 1280px)': { ':root': { '--gutter-r': `calc(${WORDMARK_SIZE} * 0.8 + 2.5rem)` } } })
+      // no mono labels on a statement-only surface: the per-layer chrome label disappears there
+      addBase(Object.fromEntries(Object.entries(ROLES).filter(([, r]) => r === 'statement').map(([n]) => [`[data-surface="${n}"] [data-chrome-label]`, { display: 'none !important' }])))
       addBase(Object.fromEntries(Object.entries(SURFACES).map(([n, s]) => [`[data-surface="${n}"]`, surfaceVars(s, ROLES[n] === 'statement')])))
       addUtilities({
         '.stretch-wide': { 'font-stretch': '125%' },
