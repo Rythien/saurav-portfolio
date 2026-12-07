@@ -5,6 +5,56 @@ import { DUR, EASE, SCROLL_FX } from './src/lib/motion'
 const s = (sec: number) => `${Math.round(sec * 1000)}ms`
 
 /**
+ * SURFACE TOKENS — the 7 chapter-aware colours. Every surface declares all 7.
+ *
+ * Components use them through Tailwind (bg-paper, text-ink, border-rule…), which read
+ * CSS custom properties, so one attribute (data-surface) recolours everything inside it.
+ * Each variable holds RGB channels ("238 240 243"), not a hex string, so Tailwind's
+ * opacity modifiers (bg-paper/85, border-ink/25) keep working. `rule` carries its own
+ * alpha and is used as a whole colour.
+ *
+ * `stage` is deliberately NOT here: it is a fixed hex (below). headFrame.ts feathers the
+ * head render into #050505 and the stage matches it; a stage that shifted per surface
+ * would draw a visible rectangle around his face.
+ */
+export type SurfaceTokens = {
+  paper: string
+  'paper-2': string
+  ink: string
+  'ink-2': string
+  rule: string
+  signal: string
+  panel: string
+}
+
+/** The A1/A2 palette: the :root default, and the hero's surface. */
+export const BASE_SURFACE: SurfaceTokens = {
+  paper: '#EEF0F3',
+  'paper-2': '#E2E5EA',
+  ink: '#0A0B0D',
+  'ink-2': '#2B2E35', // secondary text: 12:1 on paper — never thin grey
+  rule: 'rgb(10 11 13 / 0.14)', // ink at 14%
+  signal: '#E5370C', // 3.77:1 on paper → display sizes only; small text stays ink
+  panel: '#F8F9FB', // cards, a step lighter than paper
+}
+
+const channels = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ')
+
+/** CSS custom properties for one surface. */
+export const surfaceVars = (t: SurfaceTokens) => ({
+  '--paper': channels(t.paper),
+  '--paper-2': channels(t['paper-2']),
+  '--ink': channels(t.ink),
+  '--ink-2': channels(t['ink-2']),
+  '--rule': t.rule,
+  '--signal': channels(t.signal),
+  '--panel': channels(t.panel),
+})
+
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
+
+/**
  * DAY palette: cool off-white, near-black ink, one signal accent (amp-glow red-orange).
  * Type: two faces. Archivo (variable width axis, used wide + bold for statements,
  * normal width for body) and JetBrains Mono (labels, numbers, and the single accent
@@ -15,15 +65,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: '#EEF0F3',
-        'paper-2': '#E2E5EA',
-        ink: '#0A0B0D',
-        'ink-2': '#2B2E35', // secondary text: 12:1 on paper — never thin grey
-        rule: 'rgb(10 11 13 / 0.14)',
-        signal: '#E5370C', // 3.7:1 on paper → display sizes only; small text stays ink
-        stage: '#060607', // dark stage the head sits in (its render is on black)
-
-        panel: '#F8F9FB', // cards, a step lighter than paper
+        paper: token('paper'),
+        'paper-2': token('paper-2'),
+        ink: token('ink'),
+        'ink-2': token('ink-2'),
+        rule: 'var(--rule)',
+        signal: token('signal'),
+        panel: token('panel'),
+        stage: '#060607', // FIXED, never a variable: see the note above
       },
       fontFamily: {
         display: ['Archivo', 'system-ui', 'sans-serif'],
@@ -77,7 +126,9 @@ export default {
     },
   },
   plugins: [
-    plugin(({ addUtilities, addComponents }) => {
+    plugin(({ addBase, addUtilities, addComponents }) => {
+      // :root carries the base surface; any [data-surface] subtree overrides it
+      addBase({ ':root': surfaceVars(BASE_SURFACE) })
       addUtilities({
         '.stretch-wide': { 'font-stretch': '125%' },
         '.stretch-normal': { 'font-stretch': '100%' },
