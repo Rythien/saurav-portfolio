@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "npm run build && node scripts/contrast.mjs && node scripts/check-contrast-dom.cjs --preview"
   },
   "dependencies": {
     "framer-motion": "^12.43.0",

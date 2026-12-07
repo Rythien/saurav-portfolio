@@ -12,7 +12,7 @@ export default function AboutSection() {
   return (
     <section id="about" aria-labelledby="about-heading" className="relative bg-paper py-24 md:py-36">
       <div data-skew className="page-pad mx-auto max-w-page">
-        <SectionHead index="01" label="About" headingId="about-heading" heading="Listen closely, find the [signal]." />
+        <SectionHead label="About" headingId="about-heading" heading="Listen closely, find the [signal]." />
 
         <div className="mt-12 grid gap-12 md:mt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
           <figure className="min-w-0">

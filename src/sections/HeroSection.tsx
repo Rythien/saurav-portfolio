@@ -123,12 +123,10 @@ export default function HeroSection() {
           <GeminiHead className="absolute inset-0" />
           <div
             aria-hidden
-            className="label pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-4 text-paper md:p-5"
+            className="label pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-4 text-stage-ink md:p-5"
           >
-            <span className="flex items-center gap-2">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-signal" />
-              {PROFILE.firstName}
-            </span>
+            {/* no status dot: availability is unconfirmed (PROFILE.availability is a TODO) */}
+            <span>{PROFILE.firstName}</span>
             <span>SYD</span>
           </div>
         </div>

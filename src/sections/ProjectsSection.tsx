@@ -124,7 +124,7 @@ export default function ProjectsSection() {
     <section id="projects" aria-labelledby="work-heading" className="relative bg-paper pt-24 md:pt-36">
       <div data-skew className="page-pad mx-auto max-w-page">
         <SectionHead
-          index="03"
+         
           label="Selected work"
           headingId="work-heading"
           heading="Featured [projects]."

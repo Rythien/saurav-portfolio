@@ -120,6 +120,7 @@ export default {
         signal: token('signal'),
         panel: token('panel'),
         stage: '#060607', // FIXED, never a variable: see the note above
+        'stage-ink': '#EEF0F3', // FIXED: text on the stage (17.6:1), never follows a surface
       },
       fontFamily: {
         display: ['Archivo', 'system-ui', 'sans-serif'],
@@ -175,7 +176,7 @@ export default {
   plugins: [
     plugin(({ addBase, addUtilities, addComponents }) => {
       // :root carries the base surface; any [data-surface] subtree overrides it
-      addBase({ ':root': surfaceVars(BASE_SURFACE) })
+      addBase({ ':root, [data-surface="paper"]': surfaceVars(BASE_SURFACE) })
       // one rule per rotation surface; [data-surface] on a Layer (or <html>, for the chrome)
       addBase(Object.fromEntries(Object.entries(SURFACES).map(([n, s]) => [`[data-surface="${n}"]`, surfaceVars(s, ROLES[n] === 'statement')])))
       addUtilities({

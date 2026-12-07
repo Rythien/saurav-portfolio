@@ -75,15 +75,13 @@ export default function Statement({ text, as: Tag = 'h2', id, className, reveal 
   )
 }
 
-/** Section opener: mono index label, statement heading, optional aside. */
+/** Section opener: mono label, statement heading, optional aside. Sections carry no numbers: chapters own 01-04. */
 export function SectionHead({
-  index,
   label,
   heading,
   headingId,
   aside,
 }: {
-  index: string
   label: string
   heading: string
   headingId: string
@@ -94,7 +92,7 @@ export function SectionHead({
       <div className="min-w-0">
         <p className="label mb-5 flex items-center gap-3 text-ink md:mb-7">
           <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />
-          {index} / {label}
+          {label}
         </p>
         <Statement id={headingId} text={heading} className="text-display-m text-ink" />
       </div>

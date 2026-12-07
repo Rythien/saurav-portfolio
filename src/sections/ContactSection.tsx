@@ -50,7 +50,7 @@ export default function ContactSection() {
       <div data-skew className="page-pad mx-auto flex max-w-page flex-col items-center text-center">
         <p className="label mb-8 flex items-center gap-3 text-ink">
           <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />
-          04 / Contact
+          Contact
         </p>
         <h2 ref={ref} id="contact-heading" className="statement max-w-[14ch] text-display-l text-ink">
           Let’s make some{' '}

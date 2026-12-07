@@ -71,7 +71,7 @@ export default function ServicesSection() {
     <section id="services" aria-labelledby="services-heading" className="relative bg-paper py-24 md:py-36">
       <div data-skew className="page-pad mx-auto max-w-page">
         <SectionHead
-          index="02"
+         
           label="Services"
           headingId="services-heading"
           heading="What I [do]."
