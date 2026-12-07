@@ -11,10 +11,12 @@ const VIEWPORTS = [
 ]
 
 const wheelTo = async (page, targetY) => {
-  // real wheel input, in chunks, so Lenis produces velocity like a person scrolling
+  // Real wheel input, in chunks, so Lenis produces velocity like a person scrolling.
+  // Steer by Lenis's TARGET, not scrollY: scrollY trails the smoothing, so steering by it kept
+  // adding input and overshot by a different amount every run (the old hover intermittent).
   for (let i = 0; i < 200; i++) {
-    const y = await page.evaluate(() => scrollY)
-    const d = targetY - y
+    const y = await page.evaluate(() => (window.__lenis ? window.__lenis.targetScroll : scrollY))
+    const d = Math.min(targetY, await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)) - y
     if (Math.abs(d) < 40) break
     await page.mouse.wheel(0, Math.sign(d) * Math.min(Math.abs(d), 400))
     await page.waitForTimeout(60)
@@ -71,6 +73,13 @@ const wheelTo = async (page, targetY) => {
     const rows = await page.evaluate(() => [...document.querySelectorAll('.rule-list > li')].map((li) => ({ t: getComputedStyle(li).transform, c: getComputedStyle(li).clipPath, o: getComputedStyle(li).opacity })))
     check(vp.name, 'services rows revealed and handed back to CSS', rows.every((r) => r.t === 'none' && r.c === 'none' && r.o === '1'), JSON.stringify(rows[0]))
     if (!vp.touch) {
+      // re-measure right before hovering, and put the row mid-screen if it is not in view: this check
+      // is about hover, not about scrolling
+      await page.evaluate(() => {
+        const r = document.querySelectorAll('.rule-list > li')[1].getBoundingClientRect()
+        if (r.top < 100 || r.bottom > innerHeight - 50) window.__lenis.scrollTo(scrollY + r.top - innerHeight / 2 + r.height / 2, { immediate: true, force: true })
+      })
+      await page.waitForTimeout(300)
       const li = await page.evaluate(() => { const r = document.querySelectorAll('.rule-list > li')[1].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
       await page.mouse.move(li.x, li.y, { steps: 4 })
       await page.waitForTimeout(600)
@@ -120,13 +129,21 @@ const wheelTo = async (page, targetY) => {
     // ── footer ticker speed follows velocity, never stops
     await wheelTo(page, 1e6)
     await page.screenshot({ path: path.join(out, `a2-${vp.name}-footer.png`) })
-    const trackX = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('footer [aria-hidden] ')?.parentElement?.querySelector('.will-change-transform') || document.querySelector('footer .will-change-transform')).transform).e)
-    const r1 = await trackX(); await page.waitForTimeout(500); const r2 = await trackX()
-    const restSpeed = Math.abs(r2 - r1) / 0.5
-    await page.mouse.wheel(0, -500); await page.waitForTimeout(30); await page.mouse.wheel(0, 500)
-    const f1 = await trackX(); await page.waitForTimeout(250); const f2 = await trackX()
-    const fastSpeed = Math.abs(f2 - f1) / 0.25
-    check(vp.name, 'footer ticker never stops and speeds up with scroll', restSpeed > 20 && fastSpeed > restSpeed * 1.3, `rest ${restSpeed.toFixed(0)}px/s, scrolling ${fastSpeed.toFixed(0)}px/s`)
+    // Asserted on GSAP's own tween state, not on pixels over wall-clock time: timeScale() is the
+    // speed the footer ticker is told to run at, isActive()/paused() say whether it is running.
+    const tween = () => page.evaluate(() => {
+      const track = document.querySelector('footer .will-change-transform')
+      const t = window.__gsap.getTweensOf(track)[0]
+      return t ? { timeScale: +t.timeScale().toFixed(3), active: t.isActive(), paused: t.paused() } : null
+    })
+    await page.waitForTimeout(2500) // fully at rest
+    const rest = await tween()
+    await page.mouse.wheel(0, -700)
+    await page.waitForTimeout(120)
+    const moving = await tween()
+    check(vp.name, 'footer ticker never stops and speeds up with scroll',
+      !!rest && rest.active && !rest.paused && rest.timeScale >= 1 && rest.timeScale < 1.05 && moving.active && moving.timeScale > 1.2,
+      `rest ${JSON.stringify(rest)}, scrolling ${JSON.stringify(moving)}`)
 
     // ── global layout rules
     const g = await page.evaluate(() => {
