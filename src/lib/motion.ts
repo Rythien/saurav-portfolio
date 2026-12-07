@@ -1,0 +1,124 @@
+/**
+ * MOTION SYSTEM — the single source of truth for every duration, ease and stagger.
+ *
+ * Nothing else in the codebase hard-codes a duration or an ease. GSAP tweens use
+ * `EASE.x.gsap`, framer-motion uses `EASE.x.bezier`, CSS/Tailwind uses
+ * `EASE.x.css` (exposed as `ease-enter` / `ease-state` / `ease-scroll` and
+ * `duration-quick` / `duration-standard` / `duration-grand` via tailwind.config.ts),
+ * and Lenis uses `EASE.scroll.fn`.
+ *
+ * Exception, by design: the kept head components (GeminiHead, MouseFollowHead,
+ * HybridHead, RestingHead) own their spring physics and idle loops; those are a
+ * character rig, not UI transitions.
+ */
+
+type Bezier = readonly [number, number, number, number]
+
+/** Solve a CSS cubic-bezier as a JS easing function (for Lenis). */
+function bezierFn([x1, y1, x2, y2]: Bezier) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx
+  const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by
+  const sx = (t: number) => ((ax * t + bx) * t + cx) * t
+  const sy = (t: number) => ((ay * t + by) * t + cy) * t
+  const dsx = (t: number) => (3 * ax * t + 2 * bx) * t + cx
+  return (x: number) => {
+    if (x <= 0) return 0
+    if (x >= 1) return 1
+    let t = x
+    for (let i = 0; i < 8; i++) {
+      const err = sx(t) - x
+      const d = dsx(t)
+      if (Math.abs(err) < 1e-6 || Math.abs(d) < 1e-6) break
+      t -= err / d
+    }
+    return sy(Math.min(1, Math.max(0, t)))
+  }
+}
+
+const curve = (gsap: string, bezier: Bezier) => ({
+  gsap,
+  bezier: bezier as unknown as [number, number, number, number],
+  css: `cubic-bezier(${bezier.join(',')})`,
+  fn: bezierFn(bezier),
+})
+
+/** The easing family. */
+export const EASE = {
+  /** Entrances: things arriving on screen. */
+  enter: curve('expo.out', [0.19, 1, 0.22, 1]),
+  /** State changes: toggles, swaps, lifts, opacity drops. */
+  state: curve('power2.inOut', [0.45, 0, 0.55, 1]),
+  /** Scroll-linked motion and Lenis. GSAP name is registered as a CustomEase in lib/scroll.ts. */
+  scroll: curve('scroll', [0.16, 1, 0.3, 1]),
+  /** Constant speed — tickers only. */
+  linear: curve('none', [0, 0, 1, 1]),
+} as const
+
+/** Durations, seconds. */
+export const DUR = {
+  quick: 0.4,
+  standard: 0.8,
+  grand: 1.2,
+} as const
+
+/** Staggers, seconds. */
+export const STAGGER = {
+  tight: 0.04,
+  standard: 0.08,
+} as const
+
+/** Seconds → ms, for the few APIs that want ms. */
+export const ms = (s: number) => Math.round(s * 1000)
+
+/* ── Choreography constants (all derived from or sitting beside the tokens above) ── */
+
+export const PRELOADER = {
+  /** Fixed timeline length. */
+  total: DUR.grand,
+  /** Counter runs 000 → 100 over this window. */
+  count: DUR.grand - DUR.quick,
+  /** Veil lifts over the remaining window. */
+  lift: DUR.quick,
+  /** Hero reveal starts this far into the timeline, while the veil is still lifting. */
+  revealAt: DUR.grand - DUR.quick,
+  /** Absolute hard cap: the veil is gone by now no matter what. */
+  cap: 1.5,
+  storageKey: 'saurav:intro-seen',
+} as const
+
+export const MAGNET = {
+  /** Pull begins when the pointer is within this many px of the element's edge. */
+  radius: 80,
+  /** Maximum displacement, px. */
+  max: 8,
+} as const
+
+export const TICKER = {
+  /** Resting speed of every ticker. */
+  pxPerSecond: 48,
+} as const
+
+export const SCROLL_FX = {
+  /** Global skewY clamp, degrees. */
+  maxSkew: 1.5,
+  /** Contact statement start scale. */
+  contactFrom: 0.92,
+  /** Contact accent word arrives this much later. */
+  accentLag: 0.15,
+  /** Projects cards scale from → 1 as they centre. */
+  cardFrom: 0.94,
+  /** Dimmed siblings in the services list. */
+  dimTo: 0.4,
+  /** Section headings trigger at this viewport line. */
+  headingStart: 'top 75%',
+} as const
+
+/** Layout constants that motion depends on (anchor offsets). Keep in step with index.css. */
+export const CHROME = {
+  headerDesktop: 72,
+  headerMobile: 64,
+  anchorGap: 48,
+} as const
+
+export const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches

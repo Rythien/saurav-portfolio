@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Keep in step with CHROME in src/lib/motion.ts */
+    --header-h: 64px;
+    color-scheme: light;
+  }
+  @media (min-width: 768px) {
+    :root {
+      --header-h: 72px;
+    }
+  }
+  html {
+    /* Lenis owns smooth scrolling; native smooth would fight it. */
+    scroll-behavior: auto;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-body text-body text-ink antialiased;
+    overflow-x: clip;
+  }
+  /* Every anchored section rests below the fixed header + 48px. */
+  section[id],
+  [data-anchor] {
+    scroll-margin-top: calc(var(--header-h) + 48px);
+  }
+  ::selection {
+    @apply bg-signal text-paper;
+  }
+  :focus-visible {
+    outline: 2px solid theme('colors.signal');
+    outline-offset: 3px;
+  }
+  a,
+  button {
+    @apply cursor-pointer;
+  }
+
+  /* Lenis */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* Looping keyframe animations stop; opacity/colour transitions stay (they are the fades). */
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * HIT LAYER RULE: anything that animates is never the click target.
+   * An interactive element is `relative`, contains a `.hit` (absolute, inset 0, on top),
+   * and its visual children sit in `.visual` (pointer-events: none).
+   */
+  .hit {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+  }
+  .visual {
+    pointer-events: none;
+  }
+
+  .page-pad {
+    @apply px-5 md:px-10 xl:px-14;
+  }
+
+  /* Mask for line-by-line reveals. Padding keeps descenders/accents from clipping. */
+  .line-mask {
+    display: block;
+    overflow: clip;
+    padding-block: 0.06em;
+    margin-block: -0.06em;
+  }
+
+  /* ── Legacy (not-yet-reworked sections, removed in A2) ── */
+  .section-label {
+    @apply font-mono text-label uppercase text-muted;
+  }
+  .hairline {
+    @apply border-fg/10;
+  }
+  .chip {
+    @apply rounded-sm border border-fg/10 bg-fg/[0.03] px-3 py-1.5 font-mono text-label uppercase text-fg/75 transition-colors duration-quick hover:border-brass/60 hover:text-brass;
+  }
+  .panel {
+    @apply border border-fg/10 bg-card;
+  }
+  .section-y {
+    @apply py-24 md:py-32 xl:py-40;
+  }
+  .num {
+    @apply font-mono tabular-nums;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
