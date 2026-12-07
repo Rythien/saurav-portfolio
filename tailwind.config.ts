@@ -141,6 +141,12 @@ export default {
         // Hero statement at ≥lg: sized to its column (container query) so it is always exactly two lines.
         // 6.75cqi = 100 / 14.5em (measured width of the longer line) with ~2% spare.
         'display-fit': ['var(--fit, 6.75cqi)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
+        // CHAPTER REGISTER (typography skill): Archivo condensed (wdth 62) at 900. Past the old 6.5rem
+        // ceiling, viewport-scaled, but every clamp() keeps a rem term so text still grows with zoom (WCAG 1.4.4).
+        'chapter-xl': ['clamp(3.5rem, 1.25rem + 10.5vw, 13rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
+        'chapter-l': ['clamp(3rem, 1rem + 9vw, 10rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
+        // the vertical wordmark is sized from viewport HEIGHT: its length runs along the screen's height
+        wordmark: ['clamp(4rem, 1rem + 11svh, 9rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
         'display-l': ['clamp(2.25rem, 0.6rem + 5.4vw, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
       },
       opacity: {
@@ -190,6 +196,14 @@ export default {
           fontWeight: '800',
           fontStretch: '125%',
           textTransform: 'uppercase',
+        },
+        // Chapter titles and the alias: the condensed end of the same Archivo axis A1/A2 use wide.
+        '.chapter-title': {
+          fontFamily: 'Archivo, system-ui, sans-serif',
+          fontWeight: '900',
+          fontStretch: '62%',
+          textTransform: 'uppercase',
+          textWrap: 'balance',
         },
         // The one accent word per statement: mono, signal.
         '.accent-word': {

@@ -81,8 +81,14 @@ export const PRELOADER = {
   lift: DUR.quick,
   /** Hero reveal starts this far into the timeline, while the veil is still lifting. */
   revealAt: DUR.grand - DUR.quick,
-  /** Absolute hard cap: the veil is gone by now no matter what. */
+  /** The intro timeline is finished and ENTER is settled by now, whatever the frame loop is doing. Never waits on an asset. */
   cap: 1.5,
+  /**
+   * ENTER gate (stage d): the gate lifts by itself after this, so it can never trap anyone.
+   * CHOSEN, not measured: long enough to read the alias and the four chapter names. ENTER,
+   * Space, Escape, a click, or any attempt to scroll lifts it at once.
+   */
+  autoLift: 8,
   storageKey: 'saurav:intro-seen',
 } as const
 
