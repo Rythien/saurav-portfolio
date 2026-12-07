@@ -23,6 +23,9 @@ const TOTAL_MS = 20000
   // preloader + hero: let the veil run, then drift the cursor so the head follows it
   await page.mouse.move(W * 0.5, H * 0.5)
   await page.waitForTimeout(1600)
+  // stage d: through the ENTER gate, as a visitor would
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(900)
   for (const [x, y] of [[W * 0.15, H * 0.25], [W * 0.85, H * 0.2], [W * 0.55, H * 0.75], [W * 0.5, H * 0.55]]) {
     await page.mouse.move(x, y, { steps: 18 })
     await page.waitForTimeout(150)
