@@ -36,7 +36,18 @@ export function onScrollVelocity(fn: Listener) {
 export function scrollToTarget(target: string | number) {
   const lenis = scrollState.lenis
   if (lenis) {
-    lenis.scrollTo(target)
+    lenis.scrollTo(target, {
+      // If layout moved under the scroll (late image, font swap), finish with one short correction.
+      onComplete: () => {
+        if (typeof target === 'number') return
+        const el = document.querySelector(target)
+        if (!el) return
+        const want = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+        const off = el.getBoundingClientRect().top - want
+        const atEdge = lenis.scroll <= 0 || lenis.scroll >= lenis.limit
+        if (Math.abs(off) > 2 && !atEdge) lenis.scrollTo(target, { duration: DUR.quick })
+      },
+    })
     return
   }
   if (typeof target === 'number') window.scrollTo({ top: target })
@@ -74,7 +85,7 @@ export function initScroll() {
   })
   scrollState.lenis = lenis
   // Dev-only handle so scripts/click-check.cjs can restore scroll positions deterministically.
-  if (import.meta.env.DEV) (window as unknown as { __lenis?: Lenis }).__lenis = lenis
+  if (import.meta.env.DEV) Object.assign(window, { __lenis: lenis, __gsap: gsap, __ST: ScrollTrigger })
 
   const root = document.documentElement
   ScrollTrigger.scrollerProxy(root, {
@@ -85,6 +96,8 @@ export function initScroll() {
     getBoundingClientRect() {
       return { top: 0, left: 0, width: window.innerWidth, height: window.innerHeight }
     },
+    // Lenis scrolls the real document, so pinned elements can use position: fixed.
+    pinType: 'fixed',
   })
   ScrollTrigger.defaults({ scroller: root })
 
@@ -99,11 +112,24 @@ export function initScroll() {
   const tick = (time: number) => lenis.raf(time * 1000)
   gsap.ticker.add(tick)
   gsap.ticker.lagSmoothing(0)
-  ScrollTrigger.refresh()
+
+  // Lazy images and fonts change the page height after load; re-measure triggers (debounced).
+  // Never mid-scroll: refresh restores the position through scrollerProxy, which would
+  // cut a running Lenis animation short (an anchor scroll would stop halfway).
+  const refresh = gsap
+    .delayedCall(DUR.quick, () => {
+      if (lenis.isScrolling) refresh.restart(true)
+      else ScrollTrigger.refresh()
+    })
+    .pause()
+  const ro = new ResizeObserver(() => refresh.restart(true))
+  ro.observe(document.body)
 
   return () => {
     document.removeEventListener('click', onClick)
     gsap.ticker.remove(tick)
+    ro.disconnect()
+    refresh.kill()
     lenis.off('scroll', onScroll)
     lenis.destroy()
     scrollState.lenis = null

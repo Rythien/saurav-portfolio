@@ -96,6 +96,23 @@ export const MAGNET = {
 export const TICKER = {
   /** Resting speed of every ticker. */
   pxPerSecond: 48,
+  /** Footer ticker: extra speed per px/frame of scroll velocity. */
+  boostPerVelocity: 0.12,
+  /** Footer ticker: ceiling on timeScale. */
+  maxTimeScale: 5,
+  /** Footer ticker: how quickly speed follows velocity (0–1 per frame). */
+  follow: 0.08,
+} as const
+
+export const SKEW = {
+  /** Degrees of skewY per px/frame of scroll velocity, before the clamp. */
+  perVelocity: 0.06,
+} as const
+
+/** Terminal card typing rhythm (a cadence, not a transition — but it lives here too). */
+export const TERMINAL = {
+  charInterval: STAGGER.tight - 0.008,
+  linePause: DUR.quick + STAGGER.standard,
 } as const
 
 export const SCROLL_FX = {

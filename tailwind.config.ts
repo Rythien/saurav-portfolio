@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss'
 import plugin from 'tailwindcss/plugin'
-import { DUR, EASE } from './src/lib/motion'
+import { DUR, EASE, SCROLL_FX } from './src/lib/motion'
 
 const s = (sec: number) => `${Math.round(sec * 1000)}ms`
 
@@ -23,16 +23,7 @@ export default {
         signal: '#E5370C', // 3.7:1 on paper → display sizes only; small text stays ink
         stage: '#060607', // dark stage the head sits in (its render is on black)
 
-        // ── Legacy tokens: only the not-yet-reworked sections (About/Services/Projects/Marquee) use these. Removed in A2.
-        surface: '#0A0A0A',
-        card: '#121212',
-        elevated: '#1A1A1A',
-        line: 'rgba(244,241,234,0.10)',
-        muted: '#A39E94',
-        fg: '#F4F1EA',
-        brass: '#C9A227',
-        ember: '#FF5A36',
-        mint: '#C9A227',
+        panel: '#F8F9FB', // cards, a step lighter than paper
       },
       fontFamily: {
         display: ['Archivo', 'system-ui', 'sans-serif'],
@@ -47,12 +38,16 @@ export default {
         body: ['1rem', { lineHeight: '1.6' }],
         'body-l': ['clamp(1.0625rem, 0.96rem + 0.42vw, 1.3125rem)', { lineHeight: '1.5' }],
         // Statements (wide, bold, caps, tight)
+        'display-xs': ['clamp(1.25rem, 0.9rem + 1.2vw, 2rem)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
         'display-s': ['clamp(1.75rem, 1.1rem + 2.4vw, 3.25rem)', { lineHeight: '0.98', letterSpacing: '-0.03em' }],
         'display-m': ['clamp(2rem, 0.75rem + 4.2vw, 4.5rem)', { lineHeight: '0.95', letterSpacing: '-0.035em' }],
         // Hero statement at ≥lg: sized to its column (container query) so it is always exactly two lines.
         // 6.75cqi = 100 / 14.5em (measured width of the longer line) with ~2% spare.
         'display-fit': ['var(--fit, 6.75cqi)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
         'display-l': ['clamp(2.25rem, 0.6rem + 5.4vw, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
+      },
+      opacity: {
+        dim: String(SCROLL_FX.dimTo), // services rows not under the pointer
       },
       letterSpacing: {
         tightest: '-0.04em',
@@ -78,9 +73,6 @@ export default {
       zIndex: {
         chrome: '100',
         veil: '200',
-      },
-      boxShadow: {
-        lift: '0 24px 60px rgba(0,0,0,0.55)',
       },
     },
   },

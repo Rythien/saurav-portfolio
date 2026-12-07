@@ -1,177 +1,156 @@
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion'
-import { useRef } from 'react'
-import { ArrowUp } from 'lucide-react'
-import FadeIn from '../components/FadeIn'
-import AnimatedText from '../components/AnimatedText'
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useLayoutEffect, useRef, useState } from 'react'
 import LiveProjectButton from '../components/LiveProjectButton'
-import ContactButton from '../components/ContactButton'
-import SocialLinks from '../components/SocialLinks'
+import { SectionHead } from '../components/Statement'
 import { PROJECTS, type Project } from '../data'
-import { FULL_NAME } from '../profile'
+import { DUR, EASE, SCROLL_FX, prefersReducedMotion } from '../lib/motion'
 
-const YEAR = new Date().getFullYear()
-
-type CardProps = {
-  project: Project
-  index: number
-  total: number
-  progress: MotionValue<number>
-  reduce: boolean | null
-}
-
-function ProjectCard({ project, index, total, progress, reduce }: CardProps) {
-  const targetScale = 1 - (total - index) * 0.025
-  const start = index / total
-  const scale = useTransform(progress, [start, 1], [1, reduce ? 1 : targetScale])
+function ProjectCard({ project, total }: { project: Project; total: number }) {
   const title = project.name ?? project.placeholderTitle
-
   return (
-    <div
-      className="sticky flex h-screen items-start justify-center pt-[10vh]"
-      style={{ top: `${index * 18}px` }}
+    <article
+      data-card
+      aria-label={title}
+      className="grid h-full w-[var(--card-w)] shrink-0 grid-rows-[minmax(0,38fr)_minmax(0,62fr)] gap-5 rounded-3xl border border-rule bg-panel p-4 will-change-transform md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:grid-rows-1 md:gap-8 md:p-7"
     >
-      <motion.article
-        style={{ scale, transformOrigin: 'top center' }}
-        className="relative w-full overflow-hidden border border-fg/10 bg-card p-5 shadow-lift md:p-8"
-      >
-        <div className="grid gap-8 lg:grid-cols-[0.85fr_1.35fr]">
-          <div className="flex flex-col justify-between gap-8">
-            <div>
-              <div className="mb-6 flex flex-wrap items-center gap-3">
-                <span className="num text-5xl font-medium text-fg md:text-6xl">
-                  {project.number}
-                </span>
-                <span className="border border-fg/15 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.28em] text-muted">
-                  {project.category}
-                </span>
-                {project.year && (
-                  <span className="num ml-auto text-xs text-muted">{project.year}</span>
-                )}
-              </div>
-              <h3 className="font-display text-2xl font-medium leading-[1.05] tracking-tight text-fg md:text-4xl">
-                {title}
-              </h3>
-              {project.placeholder && (
-                <p className="mt-3 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-fg/40">
-                  <span className="h-1.5 w-1.5 rounded-full bg-fg/40" /> Name &amp; link coming soon
-                </p>
-              )}
-              <p className="mt-5 max-w-md text-base leading-relaxed text-muted">{project.description}</p>
-              <ul className="mt-6 flex flex-wrap gap-2">
-                {project.tags.map((t) => (
-                  <li key={t} className="chip">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <LiveProjectButton href={project.liveUrl} label={project.liveLabel} />
-          </div>
-
-          <a
-            href={project.liveUrl ?? undefined}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`Open ${title}`}
-            className="group/grid relative grid h-[36vh] grid-cols-2 grid-rows-2 gap-2 md:h-[50vh] md:gap-3"
-          >
-            <span className="pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-20 w-20 -translate-x-1/2 -translate-y-1/2 scale-0 items-center justify-center rounded-full bg-brass font-mono text-[10px] uppercase tracking-widest text-ink transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/grid:scale-100">
-              Open
-            </span>
-            <div className="group row-span-2 overflow-hidden border border-fg/5">
-              <img
-                src={project.images[0]}
-                alt={`${title} hero`}
-                loading="lazy"
-                className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-              />
-            </div>
-            <div className="group overflow-hidden border border-fg/5">
-              <img
-                src={project.images[1]}
-                alt={`${title} detail`}
-                loading="lazy"
-                className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-              />
-            </div>
-            <div className="group overflow-hidden border border-fg/5">
-              <img
-                src={project.images[2]}
-                alt={`${title} detail`}
-                loading="lazy"
-                className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
-              />
-            </div>
-          </a>
+      {/* text: its own cell */}
+      <div className="order-2 flex min-h-0 min-w-0 flex-col md:order-1">
+        <div className="label flex flex-wrap items-center gap-x-4 gap-y-1 text-ink">
+          <span className="tabular-nums">
+            {project.number} / {String(total).padStart(2, '0')}
+          </span>
+          <span className="rounded-full border border-ink/25 px-2.5 py-0.5">{project.category}</span>
+          {project.year && <span className="tabular-nums">{project.year}</span>}
         </div>
-      </motion.article>
-    </div>
+        <h3 className="statement mt-3 text-display-s leading-[0.98] text-ink md:mt-6">{title}</h3>
+        <p className="mt-3 text-body text-ink-2 md:mt-5">{project.description}</p>
+        <ul className="mt-5 hidden flex-wrap gap-2 md:flex">
+          {project.tags.map((t) => (
+            <li key={t} className="label rounded-full border border-ink/20 px-3 py-1 text-ink">
+              {t}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-auto pt-4">
+          <LiveProjectButton href={project.liveUrl} label={project.liveLabel} name={title} />
+        </div>
+      </div>
+
+      {/* media: its own cell, never under text */}
+      <div className="order-1 grid min-h-0 grid-cols-[1.4fr_1fr] grid-rows-2 gap-2 md:order-2 md:gap-3">
+        <img
+          src={project.images[0]}
+          alt={`${title}: main view`}
+          loading="lazy"
+          className="row-span-2 h-full w-full rounded-xl object-cover"
+        />
+        <img src={project.images[1]} alt={`${title}: detail`} loading="lazy" className="h-full w-full rounded-xl object-cover" />
+        <img src={project.images[2]} alt={`${title}: detail`} loading="lazy" className="h-full w-full rounded-xl object-cover" />
+      </div>
+    </article>
   )
 }
 
+/**
+ * Work. The track pins and moves horizontally with scroll (linear mapping; Lenis
+ * supplies the scroll curve). Each card scales SCROLL_FX.cardFrom → 1 as it centres.
+ * Reduced motion: no pin, a vertical stack, each card a plain fade.
+ */
 export default function ProjectsSection() {
-  const container = useRef<HTMLDivElement>(null)
-  const reduce = useReducedMotion()
-  const { scrollYProgress } = useScroll({ target: container, offset: ['start start', 'end end'] })
+  const pinRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const [reduce] = useState(prefersReducedMotion)
+
+  useLayoutEffect(() => {
+    const pin = pinRef.current
+    const track = trackRef.current
+    if (!pin || !track) return
+    const ctx = gsap.context(() => {
+      const cards = gsap.utils.toArray<HTMLElement>('[data-card]', track)
+
+      if (reduce) {
+        cards.forEach((c) => {
+          gsap.set(c, { opacity: 0 })
+          ScrollTrigger.create({
+            trigger: c,
+            start: SCROLL_FX.headingStart,
+            once: true,
+            onEnter: () => gsap.to(c, { opacity: 1, duration: DUR.standard, ease: EASE.state.gsap }),
+          })
+        })
+        return
+      }
+
+      // quickSetter needs single properties: 'scale' is a shorthand and silently does nothing.
+      const setScale = cards.map((c) => {
+        const sx = gsap.quickSetter(c, 'scaleX')
+        const sy = gsap.quickSetter(c, 'scaleY')
+        return (v: number) => {
+          sx(v)
+          sy(v)
+        }
+      })
+      const scaleCards = () => {
+        const mid = window.innerWidth / 2
+        cards.forEach((c, i) => {
+          const r = c.getBoundingClientRect()
+          const d = Math.abs(r.left + r.width / 2 - mid) / (r.width / (gsap.getProperty(c, 'scaleX') as number))
+          setScale[i](1 - (1 - SCROLL_FX.cardFrom) * Math.min(d, 1))
+        })
+      }
+      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth)
+
+      gsap.to(track, {
+        x: () => -distance(),
+        ease: EASE.linear.gsap,
+        scrollTrigger: {
+          trigger: pin,
+          pin: true,
+          start: 'top top',
+          end: () => `+=${distance()}`,
+          scrub: true,
+          invalidateOnRefresh: true,
+          onUpdate: scaleCards,
+          onRefresh: scaleCards,
+        },
+      })
+      scaleCards()
+    }, pin)
+    return () => ctx.revert()
+  }, [reduce])
 
   return (
-    <section id="projects" aria-labelledby="projects-heading" className="relative bg-ink page-pad pt-24 md:pt-36">
-      <div className="mx-auto max-w-page">
-        <div className="mb-12 flex flex-col justify-between gap-8 border-b border-fg/10 pb-10 md:flex-row md:items-end">
-          <div>
-            <FadeIn>
-              <p className="section-label mb-6">03 · Selected Work</p>
-            </FadeIn>
-            <h2 id="projects-heading" className="sr-only">
-              Featured projects
-            </h2>
-            <AnimatedText
-              as="p"
-              text="Featured projects"
-              className="font-display text-5xl font-medium tracking-tight text-fg md:text-7xl lg:text-8xl"
-            />
-          </div>
-          <FadeIn delay={0.15}>
-            <p className="max-w-sm text-base leading-relaxed text-muted">
-              Websites for Sydney cafes &amp; small businesses, cyber security by profession, guitar for the soul.
-            </p>
-          </FadeIn>
-        </div>
+    <section id="projects" aria-labelledby="work-heading" className="relative bg-paper pt-24 md:pt-36">
+      <div data-skew className="page-pad mx-auto max-w-page">
+        <SectionHead
+          index="03"
+          label="Selected work"
+          headingId="work-heading"
+          heading="Featured [projects]."
+          aside="Websites for Sydney cafes & small businesses, cyber security by profession, guitar for the soul."
+        />
+      </div>
 
-        <div ref={container} className="relative">
-          {PROJECTS.map((p, i) => (
-            <ProjectCard
-              key={p.number}
-              project={p}
-              index={i}
-              total={PROJECTS.length}
-              progress={scrollYProgress}
-              reduce={reduce}
-            />
+      <div
+        ref={pinRef}
+        className={
+          reduce
+            ? 'page-pad mx-auto max-w-page py-12'
+            : 'relative h-[100svh] overflow-clip pb-6 pt-[calc(var(--header-h)+1.5rem)] [--card-w:86vw] md:[--card-w:76vw] lg:[--card-w:min(1120px,72vw)]'
+        }
+      >
+        <div
+          ref={trackRef}
+          className={
+            reduce
+              ? 'flex flex-col gap-6 [--card-w:100%] [&>article]:h-[min(88svh,760px)]'
+              : 'flex h-full w-max items-stretch gap-5 px-[calc((100vw-var(--card-w))/2)] will-change-transform md:gap-8'
+          }
+        >
+          {PROJECTS.map((p) => (
+            <ProjectCard key={p.number} project={p} total={PROJECTS.length} />
           ))}
-        </div>
-
-        <div id="contact" className="relative border-t border-fg/10 py-24 text-center md:py-32">
-          <FadeIn>
-            <p className="section-label mb-6">04 · Contact</p>
-          </FadeIn>
-          <AnimatedText
-            as="h2"
-            text="Let’s make some noise together"
-            className="mx-auto max-w-4xl font-display text-4xl font-medium leading-[1.05] tracking-tight text-fg md:text-6xl lg:text-7xl"
-          />
-          <FadeIn delay={0.25} className="mt-12 flex flex-col items-center gap-8">
-            <ContactButton label="Contact me" variant="ember" />
-            <SocialLinks />
-          </FadeIn>
-          <div className="mt-24 flex flex-col items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.22em] text-muted md:flex-row">
-            <span>
-              © {YEAR} {FULL_NAME}
-            </span>
-            <a href="#home" className="inline-flex items-center gap-2 transition-colors hover:text-brass">
-              Back to top <ArrowUp size={12} aria-hidden />
-            </a>
-          </div>
         </div>
       </div>
     </section>

@@ -87,24 +87,23 @@
     margin-block: -0.06em;
   }
 
-  /* ── Legacy (not-yet-reworked sections, removed in A2) ── */
-  .section-label {
-    @apply font-mono text-label uppercase text-muted;
-  }
-  .hairline {
-    @apply border-fg/10;
-  }
-  .chip {
-    @apply rounded-sm border border-fg/10 bg-fg/[0.03] px-3 py-1.5 font-mono text-label uppercase text-fg/75 transition-colors duration-quick hover:border-brass/60 hover:text-brass;
-  }
-  .panel {
-    @apply border border-fg/10 bg-card;
-  }
-  .section-y {
-    @apply py-24 md:py-32 xl:py-40;
-  }
-  .num {
-    @apply font-mono tabular-nums;
+  /*
+   * Services list: hovering a row lifts it while its siblings drop to the dim token.
+   * Fine pointers only. Durations/eases come from the motion tokens via theme().
+   */
+  @media (hover: hover) and (pointer: fine) {
+    .rule-list > li {
+      transition:
+        opacity theme('transitionDuration.quick') theme('transitionTimingFunction.state'),
+        transform theme('transitionDuration.quick') theme('transitionTimingFunction.state');
+    }
+    .rule-list:hover > li {
+      opacity: theme('opacity.dim');
+    }
+    .rule-list > li:hover {
+      opacity: 1;
+      transform: translateY(-6px);
+    }
   }
 }
 

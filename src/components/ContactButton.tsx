@@ -12,7 +12,7 @@ type ContactButtonProps = {
 export default function ContactButton({ label = 'Contact', className, variant = 'dark' }: ContactButtonProps) {
   const skin =
     variant === 'ember'
-      ? 'bg-signal text-paper'
+      ? 'bg-signal text-ink' // ink on signal 4.6:1; paper on signal fails at 14px
       : variant === 'light'
         ? 'bg-paper text-ink'
         : 'bg-ink text-paper'
@@ -30,7 +30,7 @@ export default function ContactButton({ label = 'Contact', className, variant = 
         <ArrowUpRight
           size={16}
           strokeWidth={2.5}
-          className={`transition-transform duration-quick ease-enter group-hover:rotate-45 ${variant === 'light' ? 'text-paper' : 'text-ink'}`}
+          className={`transition-transform duration-quick ease-enter group-hover:rotate-45 ${variant === 'light' ? 'text-paper' : variant === 'ember' ? 'text-signal' : 'text-ink'}`}
         />
       </span>
     </PressLink>

@@ -64,7 +64,7 @@ export default function HeroSection() {
       aria-labelledby="hero-statement"
       className="relative flex min-h-[100svh] flex-col bg-paper pt-header"
     >
-      <div className="page-pad mx-auto grid w-full max-w-page flex-1 gap-5 [align-content:safe_center] py-4 md:gap-10 md:py-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+      <div data-skew className="page-pad mx-auto grid w-full max-w-page flex-1 gap-5 [align-content:safe_center] py-4 md:gap-10 md:py-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
         {/* ── Statement ── */}
         <div className="order-2 min-w-0 [container-type:inline-size] lg:order-1">
           <p data-rise className="label mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink md:mb-8">
