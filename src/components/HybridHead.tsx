@@ -22,6 +22,8 @@ import introLast from '../assets/hero/saurav-head-last.webp'
 type Phase = 'intro' | 'interactive'
 
 /** Fallback if playback never starts (stalled network etc). */
+// The head rig's own video fallback. Kept apart from the ENTER gate's failsafe (PRELOADER.autoLift,
+// 6.5 s, motion.ts) so a slow load can never fire both at once and let one mask the other.
 const START_FALLBACK_MS = 8000
 /** Grace after the expected end of the clip if `ended` never fires. */
 const END_GRACE_MS = 800

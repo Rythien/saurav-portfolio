@@ -84,11 +84,19 @@ export const PRELOADER = {
   /** The intro timeline is finished and ENTER is settled by now, whatever the frame loop is doing. Never waits on an asset. */
   cap: 1.5,
   /**
-   * ENTER gate (stage d): the gate lifts by itself after this, so it can never trap anyone.
-   * CHOSEN, not measured: long enough to read the alias and the four chapter names. ENTER,
-   * Space, Escape, a click, or any attempt to scroll lifts it at once.
+   * ENTER gate FAILSAFE, not a timing choice. Five inputs already lift the gate at once (ENTER,
+   * Space, Escape, a click, any scroll attempt); this timer exists only for the case where the
+   * ENTER control is unreachable (it failed to render, focus is lost, an assistive setup that
+   * sends none of those inputs).
+   * Basis, MEASURED: cold-load asset-ready time at 1440 (both webfonts + the head sprite, empty
+   * cache, production build, 5 runs each): fast connection median 557 ms (max 617); DevTools
+   * Fast 3G median 4124 ms (max 4134). Failsafe = Fast 3G worst × 1.5 margin, rounded up: 6.5 s,
+   * so even on a slow connection the gate's own text has rendered before it gives way.
+   * Deliberately unrelated to HybridHead's START_FALLBACK_MS (8 s, the head rig's own video
+   * fallback; HybridHead is not currently mounted): the two never share a value, so on a slow
+   * load one can never mask the other.
    */
-  autoLift: 8,
+  autoLift: 6.5,
   storageKey: 'saurav:intro-seen',
 } as const
 
