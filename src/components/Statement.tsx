@@ -5,7 +5,7 @@ import { DUR, EASE, SCROLL_FX, STAGGER, prefersReducedMotion } from '../lib/moti
 import { inkL } from '../lib/ink'
 
 type StatementProps = {
-  /** Text with exactly one [accent] word, e.g. "Featured [projects]." */
+  /** Text with exactly one [accent], a word or a phrase: "Featured [projects]." or "… and [find out]." */
   text: string
   as?: ElementType
   id?: string
@@ -15,13 +15,37 @@ type StatementProps = {
 }
 
 /**
+ * Split on spaces, each word as [before, accent, after]. The accent may span words ("[find out]"):
+ * every word inside the brackets is accented on its own, so each still rises from its own mask.
+ */
+function accentWords(text: string): [string, string, string][] {
+  let open = false
+  return text.split(' ').map((w) => {
+    if (open) {
+      const e = w.indexOf(']')
+      if (e < 0) return ['', w, '']
+      open = false
+      return ['', w.slice(0, e), w.slice(e + 1)]
+    }
+    const b = w.indexOf('[')
+    if (b < 0) return [w, '', '']
+    const e = w.indexOf(']', b)
+    if (e < 0) {
+      open = true
+      return [w.slice(0, b), w.slice(b + 1), '']
+    }
+    return [w.slice(0, b), w.slice(b + 1, e), w.slice(e + 1)]
+  })
+}
+
+/**
  * A statement heading: the content voice (Archivo normal width, 800, caps), one mono accent word.
  * Reveal: each word rises out of its own mask, staggered, once, at SCROLL_FX.headingStart.
  * Reduced motion: a plain fade.
  */
 export default function Statement({ text, as: Tag = 'h2', id, className, reveal = true }: StatementProps) {
   const ref = useRef<HTMLElement>(null)
-  const words = text.split(' ')
+  const words = accentWords(text)
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -50,16 +74,15 @@ export default function Statement({ text, as: Tag = 'h2', id, className, reveal 
 
   return (
     <Tag ref={ref} id={id} className={`statement ${className ?? ''}`} {...inkL(text)}>
-      {words.map((w, i) => {
-        const m = w.match(/^(.*)\[(.+)\](.*)$/)
-        const inner = m ? (
+      {words.map(([pre, acc, post], i) => {
+        const inner = acc ? (
           <>
-            {m[1]}
-            <span className="accent-word text-signal">{m[2]}</span>
-            {m[3]}
+            {pre}
+            <span className="accent-word text-signal">{acc}</span>
+            {post}
           </>
         ) : (
-          w
+          pre
         )
         return (
           <Fragment key={i}>

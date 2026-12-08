@@ -26,12 +26,12 @@ const velocitySpeed = () => {
 export default function Footer() {
   return (
     <footer className="border-t border-rule bg-paper">
-      <Ticker
-        label={ITEMS.join(', ')}
-        items={ITEMS}
-        speed={velocitySpeed}
-        className="statement border-b border-rule py-5 text-display-m text-ink"
-      />
+      {/* inside the content margin: in the night layer the spine (and its chapter label) owns the rail */}
+      <div className="border-b border-rule">
+        <div className="page-pad mx-auto max-w-page">
+          <Ticker label={ITEMS.join(', ')} items={ITEMS} speed={velocitySpeed} className="statement py-5 text-display-m text-ink" />
+        </div>
+      </div>
       <div className="page-pad mx-auto flex max-w-page flex-col items-start justify-between gap-4 py-8 sm:flex-row sm:items-center">
         <span className="label text-ink">
           © {YEAR} {FULL_NAME}

@@ -15,7 +15,10 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 | 03 | BY NIGHT | Opener | paper | `03 BY NIGHT` (#by-night, the menu anchor) | no |
 | 03 | | Guitar, work | paper | the photo band (his photos); the pinned projects track: cafe websites, Golden Temple House, cards on paper's `panel` #F8F9FB (18.69:1) | yes |
 | 03 | | Statement | **red** | "Building cafe websites and playing guitar by [night]." (subRole, second clause): closes the chapter | **no** |
-| 04 | AFTER HOURS | Handoff | night | contact (LinkedIn fallback), the DAY/NIGHT control, footer | yes |
+| 04 | AFTER HOURS | Opener | paper | `04 AFTER HOURS` (#after-hours, the menu anchor) | no |
+| 04 | | Handoff | paper | contact, "Make it hit." (LinkedIn fallback) | yes |
+| 04 | | Statement | **red** | "Have you ever heard the silence spill its darkest secret? Stick around and [find out]." (the whole heroTagline: the question, then the invitation, above PLAY) | **no** |
+| 04 | | Finale | night | NIGHT SET: a title card from the game's own facts (LANES, KEY_LABELS, one placeholder track, calibration first), PLAY in signal; the footer. At least 100lvh, so its wipe completes before the page ends | yes |
 
 ## Decision: no darker red
 
@@ -26,7 +29,3 @@ Chapter 03's projects and cafe-website cards carry real prose, so they stay on *
 - **Header and chapter menu** take the surface under the header, but never red: they keep the last full surface, so their 14 px labels never sit on red.
 - **Spine and vertical wordmark** are drawn inside each section's layer, so they recolour with the wipe and always use that section's own tokens. On a red section the spine shows no label, only the rule and marker.
 - `theme-color` follows the real surface, red included (it carries no text).
-
-## Until chapters 02-04 are built (stage f ships chapter 01 only)
-
-The existing About, Services, Projects and Contact sections sit together in one **paper** layer after chapter 01, unchanged. The chapter menu's 02-04 entries point at them (#services, #projects, #contact) until those chapters exist.

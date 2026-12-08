@@ -11,6 +11,7 @@ import ChapterTitle from './sections/chapter01/ChapterTitle'
 import Education from './sections/chapter01/Education'
 import ChapterHead from './sections/chapters/ChapterHead'
 import RedStatement from './sections/chapters/RedStatement'
+import NightSet from './sections/chapters/NightSet'
 import Layer from './components/Layer'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
@@ -61,12 +62,27 @@ function Day() {
         <Layer as="div" surface="red">
           <RedStatement text="Building cafe websites and playing guitar by [night]." />
         </Layer>
-        {/* Chapter 04 is not built yet: the remaining section on one paper layer */}
+        {/* CHAPTER 04 · AFTER HOURS: the handoff on paper, one red statement (the whole heroTagline:
+            a question, then the invitation), then the single descent into night: NIGHT SET and the footer */}
         <Layer as="div" surface="paper">
+          <ChapterHead index={3} id="after-hours" />
           <ContactSection />
         </Layer>
+        <Layer as="div" surface="red">
+          <RedStatement text="Have you ever heard the silence spill its darkest secret? Stick around and [find out]." />
+        </Layer>
       </main>
-      <Footer />
+      {/*
+        The last layer is at least one LARGE viewport tall: a wipe completes only when the layer's top
+        reaches WIPE.startAt − WIPE.span (10%) of the viewport, and at the end of the page the top can
+        rise no higher than innerHeight − its height. Shorter, the page would end mid-wipe.
+      */}
+      <Layer as="div" surface="night" bodyClassName="flex min-h-[100lvh] flex-col">
+        <div className="flex w-full flex-1 items-center">
+          <NightSet />
+        </div>
+        <Footer />
+      </Layer>
     </>
   )
 }
