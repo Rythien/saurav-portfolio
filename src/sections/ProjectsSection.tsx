@@ -13,7 +13,7 @@ function ProjectCard({ project, total }: { project: Project; total: number }) {
     <article
       data-card
       aria-label={title}
-      className="grid h-full w-[var(--card-w)] shrink-0 grid-rows-[minmax(0,38fr)_minmax(0,62fr)] gap-5 rounded-3xl border border-rule bg-panel p-4 will-change-transform md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:grid-rows-1 md:gap-8 md:p-7"
+      className="grid h-full w-[var(--card-w)] shrink-0 grid-rows-[minmax(0,38fr)_minmax(0,62fr)] gap-5 border border-rule bg-panel p-4 will-change-transform md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:grid-rows-1 md:gap-8 md:p-7"
     >
       {/* text: its own cell */}
       <div className="order-2 flex min-h-0 min-w-0 flex-col md:order-1">
@@ -46,10 +46,10 @@ function ProjectCard({ project, total }: { project: Project; total: number }) {
           src={project.images[0]}
           alt={`${title}: main view`}
           loading="lazy"
-          className="row-span-2 h-full w-full rounded-xl object-cover"
+          className="row-span-2 h-full w-full object-cover"
         />
-        <img src={project.images[1]} alt={`${title}: detail`} loading="lazy" className="h-full w-full rounded-xl object-cover" />
-        <img src={project.images[2]} alt={`${title}: detail`} loading="lazy" className="h-full w-full rounded-xl object-cover" />
+        <img src={project.images[1]} alt={`${title}: detail`} loading="lazy" className="h-full w-full object-cover" />
+        <img src={project.images[2]} alt={`${title}: detail`} loading="lazy" className="h-full w-full object-cover" />
       </div>
     </article>
   )

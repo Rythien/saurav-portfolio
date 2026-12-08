@@ -36,7 +36,7 @@ export default function Footer() {
         <span className="label text-ink">
           © {YEAR} {FULL_NAME}
         </span>
-        <PressLink href="#home" cursor="Top" className="rounded-full" visualClassName="label items-center gap-2 py-2 text-ink">
+        <PressLink href="#home" className="rounded-full" visualClassName="label items-center gap-2 py-2 text-ink">
           <SwapLabel>Back to top</SwapLabel>
           <ArrowUp size={16} aria-hidden />
         </PressLink>

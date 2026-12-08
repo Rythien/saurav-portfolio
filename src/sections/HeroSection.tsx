@@ -411,7 +411,6 @@ export default function HeroSection() {
                 <PressLink
                   href="#night"
                   data-expect="night"
-                  cursor="Play"
                   className="rounded-full"
                   visualClassName="label items-center rounded-full bg-signal px-5 py-3 text-paper"
                 >

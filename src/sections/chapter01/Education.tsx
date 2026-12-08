@@ -35,7 +35,7 @@ export default function Education() {
               src={PROFILE.graduationPhoto}
               alt={`${PROFILE.firstName} at his Kaplan Business School graduation`}
               loading="lazy"
-              className="aspect-[4/5] w-full rounded-2xl object-cover"
+              className="aspect-[4/5] w-full object-cover"
             />
             <figcaption className="label mt-3 text-ink">Kaplan Business School</figcaption>
           </figure>

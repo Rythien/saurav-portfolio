@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import ChapterMenu from './ChapterMenu'
 import { PressLink, SwapLabel } from './Pressable'
-import Magnet from './Magnet'
 import { PROFILE } from '../profile'
 
 /**
@@ -28,11 +27,9 @@ export default function Header() {
       <div className="flex h-full items-center justify-between gap-6 px-rail">
         <PressLink
           href="#home"
-          cursor="Top"
           aria-label={`${PROFILE.firstName} ${PROFILE.lastName}, back to top`}
           className="-ml-1 rounded-full p-1"
           visualClassName="items-center"
-          magnetic={false}
           onClick={close}
         >
           <span className="label tracking-masthead text-ink">
@@ -66,15 +63,14 @@ export default function Header() {
             ref={btn}
             type="button"
             data-expect="menu"
-            data-cursor={open ? 'Close' : 'Chapters'}
             aria-expanded={open}
             aria-controls="chapter-menu"
             onClick={() => setOpen((o) => !o)}
             className="group relative isolate -mx-3 rounded-full px-3 py-2"
           >
-            <Magnet className="label label-flush-r text-ink">
+            <span className="visual label label-flush-r relative inline-flex text-ink">
               <SwapLabel>{open ? 'Close' : 'Menu'}</SwapLabel>
-            </Magnet>
+            </span>
             <span aria-hidden className="hit" />
           </button>
         </div>

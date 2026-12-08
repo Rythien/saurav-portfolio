@@ -9,7 +9,7 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 | 01 | GROUNDWORK | Hero | paper | the animated head on its fixed stage, the statement, See the work, the disciplines ticker | yes |
 | 01 | | Chapter title | **red** | `GROUNDWORK` (condensed title) + one statement line | **no** |
 | 01 | | Education | blue | Master of IT (Cyber Security), Kaplan Business School; Bachelor of Information Security & Networking, AIHE; graduation photo | yes |
-| 02 | BY DAY | Role | paper | Cyber Security Specialist, CyberAgency Group, about text, terminal card | yes |
+| 02 | BY DAY | Role | paper | Cyber Security Specialist, CyberAgency Group, about text | yes |
 | 02 | | Statement | **red** | one display statement | **no** |
 | 02 | | Toolkit | blue | the skills array, services rows | yes |
 | 03 | BY NIGHT | Guitar | paper | the photo band (his photos), the guitar line | yes |

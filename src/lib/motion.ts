@@ -100,13 +100,6 @@ export const PRELOADER = {
   storageKey: 'saurav:intro-seen',
 } as const
 
-export const MAGNET = {
-  /** Pull begins when the pointer is within this many px of the element's edge. */
-  radius: 80,
-  /** Maximum displacement, px. */
-  max: 8,
-} as const
-
 export const TICKER = {
   /** Resting speed of every ticker. */
   pxPerSecond: 48,
@@ -209,12 +202,6 @@ export const HERO = {
 export const SKEW = {
   /** Degrees of skewY per px/frame of scroll velocity, before the clamp. */
   perVelocity: 0.06,
-} as const
-
-/** Terminal card typing rhythm (a cadence, not a transition — but it lives here too). */
-export const TERMINAL = {
-  charInterval: STAGGER.tight - 0.008,
-  linePause: DUR.quick + STAGGER.standard,
 } as const
 
 export const SCROLL_FX = {

@@ -15,7 +15,6 @@ export default function SocialLinks({ className, tone = 'ink' }: { className?: s
         <li key={label}>
           <PressLink
             href={href}
-            cursor={label}
             aria-label={`${label} (opens in a new tab)`}
             className="h-11 w-11 rounded-full"
             visualClassName={`h-11 w-11 items-center justify-center rounded-full border ${skin}`}

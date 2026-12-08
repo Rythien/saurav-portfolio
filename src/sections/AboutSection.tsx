@@ -1,4 +1,3 @@
-import TerminalCard from '../components/TerminalCard'
 import { SectionHead } from '../components/Statement'
 import { PROFILE } from '../profile'
 import { ABOUT_IMAGE } from '../data'
@@ -19,7 +18,7 @@ export default function AboutSection() {
               src={ABOUT_IMAGE}
               alt={`${PROFILE.firstName} playing guitar under neon lights`}
               loading="lazy"
-              className="aspect-[4/5] w-full rounded-2xl object-cover"
+              className="aspect-[4/5] w-full object-cover"
             />
             <figcaption className="label mt-3 text-ink">{PROFILE.socials.instagramHandle}</figcaption>
           </figure>
@@ -27,16 +26,6 @@ export default function AboutSection() {
           <div className="flex min-w-0 flex-col gap-10">
             <p className="text-body-l font-medium text-ink">{PROFILE.aboutText}</p>
             <p className="max-w-[40rem] text-body text-ink-2">{PROFILE.aboutSecondary}</p>
-
-            <TerminalCard
-              lines={[
-                { cmd: 'whoami', out: [`${PROFILE.firstName.toLowerCase()}: ${PROFILE.role} @ ${PROFILE.company}`] },
-                { cmd: 'cat education.txt', out: PROFILE.education.map((e) => `${e.degree} · ${e.school}`) },
-                { cmd: 'ls ./toolkit', out: ['Azure  VMware  Wireshark  Python  C#'] },
-                { cmd: 'ls ./clients', out: ['Clayhouse Stanmore  Golden Temple House', 'Tom and Gerrys  Wild Flour Redfern'] },
-                { cmd: './play --guitar --loud', out: ['riffing under neon LEDs…'] },
-              ]}
-            />
 
             <div>
               {/* the graduation photo now lives in chapter 01 (Education) */}

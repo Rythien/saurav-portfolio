@@ -1,5 +1,4 @@
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
-import Magnet from './Magnet'
 
 /**
  * Two-layer label swap: the resting label rolls up and out while an identical copy
@@ -27,20 +26,17 @@ export function SwapLabel({ children, className }: { children: string; className
 type PressLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string
   children: ReactNode
-  /** Label shown by the cursor follower while hovering. */
-  cursor?: string
   /** Classes for the stationary <a> (size, padding, colours, shape). */
   className?: string
   /** Classes for the moving visual layer. */
   visualClassName?: string
-  magnetic?: boolean
 }
 
 /**
  * The only way this site renders a link that animates.
  *
  *   <a relative>            ← stationary; never transformed; receives the click
- *     <Magnet .visual>…     ← moves (magnet, label swap), pointer-events: none
+ *     <span .visual>…       ← moves (label swap), pointer-events: none
  *     <span .hit />         ← absolute inset-0, on top: the stable hit layer
  *   </a>
  *
@@ -50,27 +46,20 @@ type PressLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 export function PressLink({
   href,
   children,
-  cursor,
   className,
   visualClassName,
-  magnetic = true,
   ...rest
 }: PressLinkProps) {
   const external = /^https?:/.test(href)
   return (
     <a
       href={href}
-      data-cursor={cursor}
       target={external ? '_blank' : undefined}
       rel={external ? 'noopener noreferrer' : undefined}
       className={`group relative isolate inline-flex ${className ?? ''}`}
       {...rest}
     >
-      {magnetic ? (
-        <Magnet className={visualClassName}>{children}</Magnet>
-      ) : (
-        <span className={`visual relative inline-flex ${visualClassName ?? ''}`}>{children}</span>
-      )}
+      <span className={`visual relative inline-flex ${visualClassName ?? ""}`}>{children}</span>
       <span aria-hidden className="hit" />
     </a>
   )

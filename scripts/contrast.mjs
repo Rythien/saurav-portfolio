@@ -28,7 +28,7 @@ const PAIRS = [
   ['signal on surface', 'signal', 'paper', 'display', 'the one accent word per statement'],
   ['ink on panel', 'ink', 'panel', 'body', 'card text'],
   ['ink-2 on panel', 'ink-2', 'panel', 'body', 'card secondary text'],
-  ['pill label (paper on ink)', 'paper', 'ink', 'body', 'Contact / See the work / Visit site, cursor label'],
+  ['pill label (paper on ink)', 'paper', 'ink', 'body', 'Contact / See the work / Visit site'],
   ['pill edge (ink vs surface)', 'ink', 'paper', 'ui', 'pill shape against the surface'],
   ['focus ring (signal vs surface)', 'signal', 'paper', 'ui', ':focus-visible outline'],
   ['rule vs surface', 'rule', 'paper', 'deco', 'hairlines (decorative: reported, not graded)'],

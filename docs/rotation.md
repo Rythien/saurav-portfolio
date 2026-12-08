@@ -14,7 +14,7 @@ Chapters 01-03 rotate **paper -> red -> blue**, one change per section, at the m
 | paper | signal on surface | #E5370C | #EEF0F3 | 3.77:1 | 3:1 | pass | the one accent word per statement |
 | paper | ink on panel | #0A0B0D | #F8F9FB | 18.69:1 | 4.5:1 | pass | card text |
 | paper | ink-2 on panel | #2B2E35 | #F8F9FB | 12.90:1 | 4.5:1 | pass | card secondary text |
-| paper | pill label (paper on ink) | #EEF0F3 | #0A0B0D | 17.25:1 | 4.5:1 | pass | Contact / See the work / Visit site, cursor label |
+| paper | pill label (paper on ink) | #EEF0F3 | #0A0B0D | 17.25:1 | 4.5:1 | pass | Contact / See the work / Visit site |
 | paper | pill edge (ink vs surface) | #0A0B0D | #EEF0F3 | 17.25:1 | 3:1 | pass | pill shape against the surface |
 | paper | focus ring (signal vs surface) | #E5370C | #EEF0F3 | 3.77:1 | 3:1 | pass | :focus-visible outline |
 | paper | rule vs surface | #CED0D3 | #EEF0F3 | 1.35:1 | — | decorative | hairlines (decorative: reported, not graded) |
@@ -32,7 +32,7 @@ Chapters 01-03 rotate **paper -> red -> blue**, one change per section, at the m
 | blue | signal on surface | #E5370C | #0F1E4A | 3.74:1 | 3:1 | pass | the one accent word per statement |
 | blue | ink on panel | #EEF0F3 | #18295E | 12.12:1 | 4.5:1 | pass | card text |
 | blue | ink-2 on panel | #B9C3DB | #18295E | 7.84:1 | 4.5:1 | pass | card secondary text |
-| blue | pill label (paper on ink) | #0F1E4A | #EEF0F3 | 14.10:1 | 4.5:1 | pass | Contact / See the work / Visit site, cursor label |
+| blue | pill label (paper on ink) | #0F1E4A | #EEF0F3 | 14.10:1 | 4.5:1 | pass | Contact / See the work / Visit site |
 | blue | pill edge (ink vs surface) | #EEF0F3 | #0F1E4A | 14.10:1 | 3:1 | pass | pill shape against the surface |
 | blue | focus ring (signal vs surface) | #E5370C | #0F1E4A | 3.74:1 | 3:1 | pass | :focus-visible outline |
 | blue | rule vs surface | #374468 | #0F1E4A | 1.68:1 | — | decorative | hairlines (decorative: reported, not graded) |
@@ -41,7 +41,7 @@ Chapters 01-03 rotate **paper -> red -> blue**, one change per section, at the m
 | night | signal on surface | #E5370C | #050507 | 4.74:1 | 3:1 | pass | the one accent word per statement |
 | night | ink on panel | #EEF0F3 | #121218 | 16.34:1 | 4.5:1 | pass | card text |
 | night | ink-2 on panel | #B4B8C2 | #121218 | 9.40:1 | 4.5:1 | pass | card secondary text |
-| night | pill label (paper on ink) | #050507 | #EEF0F3 | 17.84:1 | 4.5:1 | pass | Contact / See the work / Visit site, cursor label |
+| night | pill label (paper on ink) | #050507 | #EEF0F3 | 17.84:1 | 4.5:1 | pass | Contact / See the work / Visit site |
 | night | pill edge (ink vs surface) | #EEF0F3 | #050507 | 17.84:1 | 3:1 | pass | pill shape against the surface |
 | night | focus ring (signal vs surface) | #E5370C | #050507 | 4.74:1 | 3:1 | pass | :focus-visible outline |
 | night | rule vs surface | #2A2B2D | #050507 | 1.44:1 | — | decorative | hairlines (decorative: reported, not graded) |

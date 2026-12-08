@@ -22,7 +22,6 @@ export default function LiveProjectButton({ href, label = 'Live Project', name }
   return (
     <PressLink
       href={href}
-      cursor="Open"
       aria-label={`${label}${name ? `: ${name}` : ''} (opens in a new tab)`}
       className="rounded-full"
       visualClassName="label items-center gap-3 rounded-full bg-ink py-2 pl-5 pr-2 text-paper"

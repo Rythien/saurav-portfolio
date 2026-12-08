@@ -10,7 +10,6 @@ import Footer from './sections/Footer'
 import ChapterTitle from './sections/chapter01/ChapterTitle'
 import Education from './sections/chapter01/Education'
 import Layer from './components/Layer'
-import CursorGlow from './components/CursorGlow'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
 import { scrollState } from './lib/scroll'
@@ -27,7 +26,6 @@ function Day() {
     <>
       <Preloader />
       <Header />
-      <CursorGlow />
       <main className="relative">
         {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → blue. docs/section-map.md */}
         {/* the hero is two layers: paper (BY DAY) and night (BY NIGHT, entered by its own static tear) */}

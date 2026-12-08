@@ -20,7 +20,6 @@ export default function ContactButton({ label = 'Contact', className, variant = 
   return (
     <PressLink
       href={CONTACT_HREF}
-      cursor={viaLinkedIn ? 'LinkedIn' : 'Email'}
       aria-label={viaLinkedIn ? `${label}: message Saurav on LinkedIn (opens in a new tab)` : `${label}: email Saurav`}
       className={`rounded-full ${className ?? ''}`}
       visualClassName={`items-center gap-3 rounded-full py-2.5 pl-5 pr-2.5 label ${skin}`}
