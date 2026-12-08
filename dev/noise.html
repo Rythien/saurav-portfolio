@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DEV · torn-edge wipe prototype</title>
+    <!--
+      THROWAWAY PROTOTYPE (dev-only; not in the build). Torn-edge wipe, paper → red.
+        ?mode=threshold (default)  pre-rendered noise + alpha threshold
+        ?mode=straight             today's clip-path inset() wipe, for comparison
+        &region=N                  which region of the one noise tile this transition samples
+
+      The model, all from STEP 0b measurements of the reference:
+      1. A pixel above the front is filled when  ramp + noise ≥ 1,  ramp rising 0 → 1 over Z px
+         up to the front. So the edge sits Z·noise above the front, and wherever the noise has a
+         high spot above a low one the fill detaches: islands. Z follows ONE bell-shaped envelope
+         across the wipe; islands appear only when Z is large, i.e. mid-wipe, by construction.
+      2. Noise: 7 octaves of tileable Perlin, base lattice 341 px (≈ baseFrequency 0.003, the
+         300-400 px lobes) down to 5.3 px (the 5-10 px grain). Rendered ONCE into one 2048×1024
+         tile (seamless both ways), used as a repeating background; never re-rendered or re-seeded.
+      3. The field is one bitmap translating on one vector: relative to the front it moves
+         (+0.93, −0.5) × the front's own speed (reference: ridge +1.58 px and islands +1.33 px
+         right per scroll px, islands rising 0.75 against the front's 1.50).
+      4. Different transitions sample different regions of the same tile.
+      5. The filter runs on a 350 px band that rides the front: peak amplitude 155 + islands
+         140 ahead + margin.
+      WIPE geometry (src/lib/motion.ts): front enters at the viewport bottom when the section
+      top reaches START_AT of the viewport, and reaches the section top SPAN of a viewport later.
+    -->
+    <style>
+      html, body { margin: 0; background: #eef0f3; font-family: system-ui, sans-serif; }
+      .spacer { height: 140vh; display: grid; place-items: center; color: #0a0b0d; font: 900 64px/1 system-ui; }
+      section { position: relative; height: 160vh; }
+      .solid { position: absolute; inset: 0; background: #e5370c; clip-path: inset(var(--solid-top, 100vh) 0 0 0); }
+      .solid h2 { margin: 0; padding: 30vh 6vw 0; color: #0a0b0d; font: 900 12vw/0.9 system-ui; }
+      .band { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; will-change: transform; filter: url(#tear); visibility: hidden;
+        background-repeat: no-repeat, repeat; background-size: 100% 100%, 2048px 1024px; background-blend-mode: screen, normal; }
+      body[data-mode="straight"] .band { display: none; }
+      #hud { position: fixed; left: 8px; bottom: 8px; z-index: 9; font: 14px/1.3 ui-monospace, monospace; background: #0a0b0d; color: #eef0f3; padding: 6px 10px; }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <!-- The band paints noise in RED (tiled CSS background, moved by background-position) and
+           the ramp in GREEN (a gradient screened on top: with one channel each, screen = (n, ramp)).
+           Two primitives: RGB := signal red, alpha := noise + ramp − 0.5; then a hard step at 0.5,
+           i.e. filled where ramp + noise ≥ 1. No feImage (its subregion is clipped to the filter
+           region in both engines, so it can't scroll a tile). -->
+      <filter id="tear" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0 0 0 0 0.898  0 0 0 0 0.2157  0 0 0 0 0.0471  1 1 0 0 -0.5" />
+        <feComponentTransfer><feFuncA type="discrete" tableValues="0 1" /></feComponentTransfer>
+      </filter>
+    </svg>
+
+    <div class="spacer">paper</div>
+    <section id="incoming">
+      <div class="solid"><h2>INCOMING</h2></div>
+      <div class="band"></div>
+    </section>
+    <div class="spacer" style="background:#e5370c"></div>
+    <div id="hud"></div>
+
+    <script>
+      const qs = new URLSearchParams(location.search)
+      const mode = qs.get('mode') || 'threshold'
+      const region = Number(qs.get('region') || 0)
+      document.body.dataset.mode = mode
+      // diagnostics only: ?nofilter=1 drops the filter, ?noimg=1 swaps the noise image for a flat colour
+      if (qs.get('nofilter')) document.head.insertAdjacentHTML('beforeend', '<style>.band{filter:none!important}</style>')
+
+      const START_AT = 0.5, SPAN = 0.4 // WIPE
+      const Z_PEAK = Number(qs.get('z') || 250) // ramp length at the peak of the envelope
+      const RAMP_K = Number(qs.get('k') || 2.5) // convex ramp t^k: ridge on the steep part, islands in the long tail
+      // ONE FIELD, TWO READOUTS. The ridge reads the short convex ramp; the islands read a longer,
+      // shallower tail of the same ramp (ramp = max of the two). TAIL is the one added constant.
+      // The tail's height is not tuned: 1 − 0.8, where the noise roll-off begins, so the tail only
+      // passes the field's top band. A single ramp topped out near 78 px of island lead.
+      const TAIL = Number(qs.get('tail') || 1.2)
+      const TAIL_H = 1 - 0.8
+      const MARGIN = 0.12 // ramp is full this fraction of Z short of the front: the edge never meets the band's straight bottom
+      // octave weights, 341 px → 5.3 px. A single gain could not give both: 0.45 left no islands, 0.6
+      // made them out of the finest octaves (speckle, 2-4 px rms serration). The reference's islands
+      // are mid-scale blobs, so the mid octaves (85, 43, 21 px) carry the weight and the finest stay quiet.
+      const OCTAVES = (qs.get('w') || '1,0.6,0.5,0.4,0.12,0.03,0.01').split(',').map(Number)
+      const Z_SHAPE = Number(qs.get('shape') || 0.9) // envelope = sin(πp)^Z_SHAPE: ~0.55 of peak at p 0.1 / 0.9, 1 at mid-wipe
+      const DRIFT = [0.93, -0.5] // field velocity as a multiple of the front's own speed
+      const TILE_W = 2048, TILE_H = 1024
+
+      // ── the noise, rendered once, OFF the main thread: tileable 7-octave Perlin, lattice 341 px → 5.3 px.
+      // (On the main thread it was a 0.3 s long task, 1.0-1.3 s at 4× CPU: a phone would feel that.)
+      const HI = Number(qs.get('hi') || 0.97) // top percentile mapped to 0.98: islands are the field's highest spots
+      const NOISE_SRC = `
+        onmessage = async ({ data: { W, H, OCTAVES, HI } }) => {
+          const OCT = 7, out = new Float32Array(W * H)
+          let seed = 7 // fixed: the same field on every load, in every engine
+          const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+          for (let o = 0; o < OCT; o++) {
+            const cx = 6 << o, cy = 3 << o // lattice cells across the tile (341 px at o = 0)
+            const ang = new Float32Array(cx * cy)
+            for (let i = 0; i < ang.length; i++) ang[i] = rnd() * Math.PI * 2
+            const gx = Float32Array.from(ang, Math.cos), gy = Float32Array.from(ang, Math.sin)
+            const amp = OCTAVES[o], sx = cx / W, sy = cy / H
+            for (let y = 0; y < H; y++) {
+              const fy = y * sy, iy = fy | 0, ty = fy - iy, y0 = iy % cy, y1 = (iy + 1) % cy
+              const v = ty * ty * ty * (ty * (ty * 6 - 15) + 10)
+              for (let x = 0; x < W; x++) {
+                const fx = x * sx, ix = fx | 0, tx = fx - ix, x0 = ix % cx, x1 = (ix + 1) % cx
+                const u = tx * tx * tx * (tx * (tx * 6 - 15) + 10)
+                const a = y0 * cx + x0, b = y0 * cx + x1, c = y1 * cx + x0, d = y1 * cx + x1
+                const n00 = gx[a] * tx + gy[a] * ty, n10 = gx[b] * (tx - 1) + gy[b] * ty
+                const n01 = gx[c] * tx + gy[c] * (ty - 1), n11 = gx[d] * (tx - 1) + gy[d] * (ty - 1)
+                const top = n00 + u * (n10 - n00), bot = n01 + u * (n11 - n01)
+                out[y * W + x] += amp * (top + v * (bot - top))
+              }
+            }
+          }
+          // stretch 0.1st..HI percentile to 0..1, roll both ends off smoothly (a hard clip made plateaus,
+          // and a plateau thresholds to a straight line), then lift into 0.12..0.96 (≥ 1 fills above the ramp)
+          const s = Float32Array.from(out).sort(), lo = s[(s.length * 0.001) | 0], hi = s[(s.length * HI) | 0]
+          const c = new OffscreenCanvas(W, H), g = c.getContext('2d'), img = g.createImageData(W, H)
+          for (let i = 0; i < out.length; i++) {
+            let v = (out[i] - lo) / (hi - lo) // both ends rolled off smoothly, never clipped flat
+            if (v > 0.8) v = 0.8 + 0.18 * Math.tanh((v - 0.8) / 0.18)
+            else if (v < 0.05) v = 0.05 - 0.05 * Math.tanh((0.05 - v) / 0.05)
+            // lift the floor: n ≥ 0.12 keeps even the lowest noise ~10 px clear of the line where the ramp
+            // is full, so low stretches still wander instead of running straight along it
+            img.data[i * 4] = (0.12 + 0.86 * v) * 255 // red only
+            img.data[i * 4 + 3] = 255
+          }
+          g.putImageData(img, 0, 0)
+          postMessage(await c.convertToBlob({ type: 'image/png' }))
+        }
+      `
+      let noiseUrl = '', warmBand = false
+      const sec = document.getElementById('incoming')
+      const band = sec.querySelector('.band')
+      const genStart = performance.now()
+      const ready = (async () => {
+        if (mode === 'straight') return
+        const worker = new Worker(URL.createObjectURL(new Blob([NOISE_SRC], { type: 'text/javascript' })))
+        const blob = await new Promise((resolve) => { worker.onmessage = (e) => resolve(e.data); worker.postMessage({ W: TILE_W, H: TILE_H, OCTAVES, HI }) })
+        worker.terminate()
+        noiseUrl = URL.createObjectURL(blob)
+        // decode now, and keep a reference, so the first wipe frame doesn't pay for it (110 / 270 ms spikes)
+        const im = new Image(); im.src = noiseUrl; await im.decode(); window.__noiseImg = im
+        // Warm with THE BAND ITSELF (same element, layer, filter path): moved on screen with a mid-wipe
+        // ramp at opacity 0.01 for three frames. Warming with a look-alike element did not reach Edge's
+        // path: the first wipe still paid a 60 ms frame where the threshold first passed pixels.
+        warmBand = true
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
+        warmBand = false
+        band.style.opacity = ''
+        window.__genMs = Math.round(performance.now() - genStart)
+      })()
+
+      let secTop = 0, vh = innerHeight
+      const measure = () => { vh = innerHeight; secTop = sec.getBoundingClientRect().top + scrollY }
+      measure(); addEventListener('resize', measure)
+      // each transition samples its own region of the one tile
+      const REGION = [[0, 0], [731, 389], [1303, 157], [419, 811]][region % 4]
+      const mod = (a, m) => ((a % m) + m) % m
+      // the ramp (green). The warm-up must use this same builder: Skia compiles a different gradient
+      // shader per stop count, and an unwarmed one cost a 60 ms frame on the first wipe in Edge
+      // band = the tail's reach at the envelope's peak + margin (was a fixed 350 px)
+      const BAND = Math.ceil(Math.max(1, TAIL) * Z_PEAK * (1 - MARGIN) + MARGIN * Z_PEAK + 4)
+      band.style.height = BAND + 'px'
+      const rampFor = (Z) => {
+        const zEff = Z * (1 - MARGIN), full = BAND - 2 - MARGIN * Z, reach = Math.max(1, TAIL) * zEff
+        const R = (d) => Math.max(d < zEff ? Math.pow(1 - d / zEff, RAMP_K) : 0, TAIL_H * Math.max(0, 1 - d / (TAIL * zEff)))
+        // 12 stops, clustered near the full line where the ridge ramp is steep (fixed count: one shader)
+        const stops = Array.from({ length: 12 }, (_, i) => reach * Math.pow((11 - i) / 11, 1.6))
+          .map((d) => `rgb(0 ${(255 * R(d)).toFixed(1)} 0) ${(full - d).toFixed(1)}px`)
+        return `linear-gradient(to bottom, ${stops.join(', ')})`
+      }
+
+      const frame = () => {
+        const top = secTop - scrollY // section top in the viewport
+        const p = Math.min(1, Math.max(0, (START_AT * vh - top) / (SPAN * vh)))
+        const inset = (1 - p) * (1 - START_AT) * vh // front, px below the section top (as wipe.ts)
+        sec.style.setProperty('--solid-top', p >= 1 ? '0px' : inset + 'px')
+        if (mode === 'threshold' && warmBand) {
+          band.style.visibility = 'visible'; band.style.opacity = '0.01'
+          band.style.transform = `translate3d(0, ${(-sec.getBoundingClientRect().top).toFixed(1)}px, 0)` // to the viewport top
+          band.style.backgroundImage = `${rampFor(Z_PEAK * 0.6)}, ${qs.get('noimg') ? 'linear-gradient(#800000,#800000)' : `url(${noiseUrl})`}`
+        } else if (mode === 'threshold') {
+          const active = p > 0 && p < 1 && !!noiseUrl
+          band.style.visibility = active ? 'visible' : 'hidden'
+          if (active) {
+            const Z = Z_PEAK * Math.pow(Math.sin(Math.PI * p), Z_SHAPE)
+            // band rides the front; overlaps the solid by 2 px (abutting clips leave a hairline)
+            band.style.transform = `translate3d(0, ${(inset - BAND + 2).toFixed(1)}px, 0)`
+            const ramp = rampFor(Z)
+            // the field, in band coordinates: front travel × DRIFT, plus this transition's region.
+            // The band itself moves with the front, so its own travel is taken back out of y.
+            const travel = (1 - START_AT) * vh * p // how far the front has risen, px
+            // In the viewport the field moves (+0.93, −0.5)·travel and the band (−1)·travel, so in
+            // band coordinates the tile origin moves (+0.93, +0.5)·travel: right, and down past the
+            // rising front. Origin kept in (−tile, 0] so feTile covers the band.
+            const ox = mod(DRIFT[0] * travel - REGION[0], TILE_W) - TILE_W
+            const oy = mod((1 + DRIFT[1]) * travel - REGION[1], TILE_H) - TILE_H
+            band.style.backgroundImage = `${ramp}, ${qs.get('noimg') ? 'linear-gradient(#800000,#800000)' : `url(${noiseUrl})`}`
+            band.style.backgroundPosition = `0 0, ${ox.toFixed(1)}px ${oy.toFixed(1)}px`
+          }
+        }
+        document.getElementById('hud').textContent = `${mode} · p ${p.toFixed(2)}`
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame) // runs from the start; the band stays hidden until noiseUrl exists
+      window.__wipe = { secTop: () => secTop, START_AT, SPAN, ready }
+    </script>
+  </body>
+</html>
