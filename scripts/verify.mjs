@@ -3,7 +3,9 @@
 //   3. a dev server on its own port (the A2 and click checks use dev-only scroll handles)
 //   4. for Edge, then Firefox: rendered contrast, A2 choreography, pin boundary, real-click check
 //   5. a summary; exit 1 if anything failed
-// One browser at a time (the machine is short on memory). Edge-only extras (shoot-hero,
+// One browser at a time (the machine is short on memory). `npm run verify -- edge` (or firefox)
+// runs one engine: two ~5-minute passes survive memory pressure better than one ~11-minute run.
+// Edge-only extras (shoot-hero,
 // check-b1, captures) stay separate: they are not pass/fail gates for every change.
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
@@ -14,6 +16,7 @@ const PORT = 5174
 const BASE = `http://localhost:${PORT}/`
 const shots = mkdtempSync(join(tmpdir(), 'verify-'))
 const results = []
+const ENGINES = process.argv[2] ? [process.argv[2]] : ['edge', 'firefox']
 
 const run = (label, cmd, args, env = {}) => {
   console.log(`\n━━ ${label}`)
@@ -39,7 +42,7 @@ try {
   }
   if (!up) results.push({ label: `dev server on :${PORT}`, ok: false, s: '-' })
   else {
-    for (const engine of ['edge', 'firefox']) {
+    for (const engine of ENGINES) {
       const env = { ENGINE: engine }
       run(`[${engine}] rendered contrast`, process.execPath, ['scripts/check-contrast-dom.cjs', BASE], env)
       run(`[${engine}] A2 choreography`, process.execPath, ['scripts/check-a2.cjs', shots, BASE], env)
@@ -56,6 +59,6 @@ function finish() {
   console.log('\n━━ verify summary')
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.label}  (${r.s}s)`)
   const failed = results.filter((r) => !r.ok).length
-  console.log(failed ? `\n${failed} step(s) FAILED` : '\nAll steps passed in both engines.')
+  console.log(failed ? `\n${failed} step(s) FAILED` : `\nAll steps passed in ${ENGINES.join(' and ')}.`)
   process.exit(failed ? 1 : 0)
 }
