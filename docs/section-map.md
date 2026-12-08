@@ -11,10 +11,10 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 | 01 | | Education | blue | Master of IT (Cyber Security), Kaplan Business School; Bachelor of Information Security & Networking, AIHE; graduation photo | yes |
 | 02 | BY DAY | Opener | paper | `02 BY DAY` (#by-day, the menu anchor) | no |
 | 02 | | Role, toolkit | paper | about text, stats, the skills array, services rows | yes |
-| 02 | | Statement | **red** | "Securing networks by [day]." (subRole, first clause): closes the chapter | **no** |
+| 02 | | Statement | **red** | "Securing [networks]." (subRole, first clause, without "by day": the title supplies the when): closes the chapter | **no** |
 | 03 | BY NIGHT | Opener | paper | `03 BY NIGHT` (#by-night, the menu anchor) | no |
 | 03 | | Guitar, work | paper | the photo band (his photos); the pinned projects track: cafe websites, Golden Temple House, cards on paper's `panel` #F8F9FB (18.69:1) | yes |
-| 03 | | Statement | **red** | "Building cafe websites and playing guitar by [night]." (subRole, second clause): closes the chapter | **no** |
+| 03 | | Statement | **red** | "Building cafe websites and playing [guitar]." (subRole, second clause, without "by night"): closes the chapter | **no** |
 | 04 | AFTER HOURS | Opener | paper | `04 AFTER HOURS` (#after-hours, the menu anchor) | no |
 | 04 | | Handoff | paper | contact, "Make it hit." (LinkedIn fallback) | yes |
 | 04 | | Statement | **red** | "Have you ever heard the silence spill its darkest secret? Stick around and [find out]." (the whole heroTagline: the question, then the invitation, above PLAY) | **no** |

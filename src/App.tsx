@@ -51,7 +51,7 @@ function Day() {
           <ServicesSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text="Securing networks by [day]." />
+          <RedStatement text="Securing [networks]." />
         </Layer>
         {/* CHAPTER 03 · BY NIGHT: his photos, then the work (the pinned track). Closes on subRole's second clause */}
         <Layer as="div" surface="paper">
@@ -60,7 +60,7 @@ function Day() {
           <ProjectsSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text="Building cafe websites and playing guitar by [night]." />
+          <RedStatement text="Building cafe websites and playing [guitar]." />
         </Layer>
         {/* CHAPTER 04 · AFTER HOURS: the handoff on paper, one red statement (the whole heroTagline:
             a question, then the invitation), then the single descent into night: NIGHT SET and the footer */}
