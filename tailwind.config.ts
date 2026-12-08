@@ -267,10 +267,14 @@ const INK: Record<Register, Record<string, [number, number]>> = {
  * RAIL, near the viewport edge, carries the chrome: the spine (left), the wordmark (right) and the
  * masthead, both ends. One token, --rail (spacing: left-rail, right-rail, px-rail), so all three sit
  * on one line at each breakpoint. Bounded by the margin: the spine's ticks, playhead and chapter
- * label hang right of the rail and must clear the content (at 12px the playhead ends at 19px, inside
- * the 20px margin at 390, and the label at 37px, inside 40px at md).
+ * label hang right of the rail and must clear the content (at 12px the label ends at 37px, inside
+ * the 40px margin at md).
+ *
+ * Below md there is ONE margin. 12px of rail against a 20px margin reads as a smudge, not a system,
+ * so the spine is not drawn there (LayerChrome) and the rail IS the content margin: the masthead
+ * sits on page-pad's 20px. Two rails only where there is room for them.
  */
-const RAIL = { base: '0.75rem', xl: '1.25rem' }
+const RAIL = { base: '1.25rem' /* = .page-pad below md */, md: '0.75rem', xl: '1.25rem' }
 
 /** The vertical wordmark's size: one value feeds both the type step and the gutter it needs. */
 const WORDMARK_SIZE = displayStep(DISPLAY.wordmark).fontSize
@@ -363,6 +367,7 @@ export default {
       // the right gutter layer bodies keep clear for the wordmark (shown ≥ xl only)
       addBase({
         ':root': { '--gutter-r': '0px', '--rail': RAIL.base },
+        '@media (min-width: 768px)': { ':root': { '--rail': RAIL.md } },
         // the gutter: the wordmark's line box, on the rail, plus 1.5rem clear of the content
         '@media (min-width: 1280px)': { ':root': { '--rail': RAIL.xl, '--gutter-r': `calc(${WORDMARK_SIZE} * 0.8 + var(--rail) + 1.5rem)` } },
       })

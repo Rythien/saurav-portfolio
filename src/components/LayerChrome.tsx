@@ -10,7 +10,7 @@ import { PROFILE } from '../profile'
  */
 export function ChromePlayhead() {
   return (
-    <div aria-hidden className="pointer-events-none fixed left-rail top-[75svh] z-[1]">
+    <div aria-hidden className="pointer-events-none fixed left-rail top-[75svh] z-[1] hidden md:block">
       <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />
     </div>
   )
@@ -25,7 +25,8 @@ export function ChromePlayhead() {
  *
  *  - Spine (left edge, inside the page padding): rule, four chapter ticks, a signal playhead on
  *    the heading-reveal line, and the current chapter set vertically beside it. The label is
- *    hidden on statement-only surfaces (no mono labels on red) and below md.
+ *    hidden on statement-only surfaces (no mono labels on red). The whole spine is md and up:
+ *    below md there is one margin and no chrome rail on the left (RAIL, tailwind.config.ts).
  *  - Wordmark (right edge, ≥ xl only): the alias, vertical, in the condensed chapter register.
  *    Layer bodies reserve a right gutter for it (--gutter-r) so it never overlaps content.
  *
@@ -42,15 +43,15 @@ export default function LayerChrome({ playhead = true }: { playhead?: boolean })
   return (
     <div ref={ref} aria-hidden className="pointer-events-none">
       {/* rule + chapter ticks */}
-      <div className="fixed bottom-4 left-rail top-[calc(var(--header-h)+1rem)] z-[1] w-px bg-ink/30">
+      <div className="fixed bottom-4 left-rail top-[calc(var(--header-h)+1rem)] z-[1] hidden w-px bg-ink/30 md:block">
         {CHAPTERS.map((c) => (
           <span key={c.n} data-tick className="absolute -left-1 top-0 h-px w-[9px] bg-ink" />
         ))}
       </div>
       {/* playhead on the heading-reveal line, with the current chapter */}
-      <div className="fixed left-rail top-[75svh] z-[1]">
+      <div className="fixed left-rail top-[75svh] z-[1] hidden md:block">
         {playhead && <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />}
-        <span data-chrome-label className="label absolute left-2 top-2 hidden whitespace-nowrap text-ink [writing-mode:vertical-rl] md:block">
+        <span data-chrome-label className="label absolute left-2 top-2 whitespace-nowrap text-ink [writing-mode:vertical-rl]">
           {CHAPTERS[ch].n} {CHAPTERS[ch].name}
         </span>
       </div>
