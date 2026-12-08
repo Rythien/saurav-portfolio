@@ -3,7 +3,9 @@ import { audioContext, heardAt, loadTrack, reportedLatency, scheduleClick } from
 import type { ChartNote, SongChart } from './chart'
 import { KEY_LABELS, KEYMAPS, LANES, LEAD_IN_BEATS, OUTRO, VIEW, type Judgement } from './constants'
 import { Run, type HitEvent } from './engine'
-import { LANE_COLORS, drawFrame, laneCenterPct } from './render'
+import { pixelFontReady } from './font'
+import { AMBER, CYAN, LIME, PINK } from './palette'
+import { FIELD, LANE_COLORS, cssText, drawFrame, laneCenterPct } from './render'
 
 export type RunResult = {
   score: number
@@ -25,14 +27,32 @@ type Props = {
 }
 
 const JUDGE_TEXT: Record<Judgement, string> = { perfect: 'PERFECT', good: 'GOOD', ok: 'OK', miss: 'MISS' }
-const JUDGE_COLOR: Record<Judgement, string> = { perfect: '#B8FF3B', good: '#2EE6FF', ok: '#FFB020', miss: '#FF2E88' }
+const JUDGE_COLOR: Record<Judgement, string> = { perfect: LIME, good: CYAN, ok: AMBER, miss: PINK }
+
+/**
+ * INTEGER SCALING. The 480×270 frame is drawn at a whole number of DEVICE pixels per logical pixel,
+ * the largest that fits; the remainder is letterboxed in the stage colour. The stage is placed on
+ * whole device pixels too, or the browser would resample it. Below 480 device px wide (a 390 CSS px
+ * window at DPR 1) the scale stays 1 and the stage is centred and cropped at the sides: the lanes
+ * (220 logical px, centred) stay whole, only empty field is cut.
+ */
+type Fit = { s: number; dpr: number; w: number; h: number; left: number; top: number; visL: number; visW: number }
+function fitStage(vw: number, vh: number, dpr: number): Fit {
+  const s = Math.max(1, Math.floor(Math.min((vw * dpr) / VIEW.w, (vh * dpr) / VIEW.h)))
+  const w = (VIEW.w * s) / dpr
+  const h = (VIEW.h * s) / dpr
+  const left = Math.floor((vw * dpr - VIEW.w * s) / 2) / dpr
+  const top = Math.max(0, Math.floor((vh * dpr - VIEW.h * s) / 2) / dpr)
+  return { s, dpr, w, h, left, top, visL: Math.max(0, left), visW: Math.min(w, vw) }
+}
 
 /** Debug hooks for the automated capture/latency driver: only with ?debug in the URL. */
 const DEBUG = typeof location !== 'undefined' && new URLSearchParams(location.search).has('debug')
 
 export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const boxRef = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState<Fit>(() => fitStage(innerWidth, innerHeight, devicePixelRatio || 1))
+  const fitRef = useRef(fit)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [count, setCount] = useState<string | null>(null)
@@ -57,19 +77,22 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
     const fg = frame.getContext('2d')!
     const canvas = canvasRef.current!
     const g = canvas.getContext('2d')!
-    const fit = () => {
-      const r = boxRef.current!.getBoundingClientRect()
-      const dpr = window.devicePixelRatio || 1
-      canvas.width = Math.round(r.width * dpr)
-      canvas.height = Math.round(r.height * dpr)
+    fg.imageSmoothingEnabled = false
+    const refit = () => {
+      const f = fitStage(innerWidth, innerHeight, devicePixelRatio || 1)
+      fitRef.current = f
+      canvas.width = VIEW.w * f.s
+      canvas.height = VIEW.h * f.s
       g.imageSmoothingEnabled = false
+      setFit(f)
     }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(boxRef.current!)
+    refit()
+    window.addEventListener('resize', refit)
+    let judge: { label: string; color: string } | null = null
 
     const songTime = (perfMs: number) => heardAt(perfMs) - t0 - offset
     const emit = (ev: HitEvent) => {
+      judge = { label: JUDGE_TEXT[ev.judgement], color: JUDGE_COLOR[ev.judgement] }
       setLast({ ...ev, id: ++evId })
       setHud({ score: run.score, combo: run.combo, mult: run.multiplier })
     }
@@ -91,10 +114,12 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
       const beat = 60 / song.bpm
       const toDownbeat = song.offset - t
       const n = Math.ceil(toDownbeat / beat)
-      setCount(toDownbeat > 0 && n <= LEAD_IN_BEATS ? String(n) : toDownbeat > -beat && toDownbeat <= 0 ? 'GO' : null)
+      const cnt = toDownbeat > 0 && n <= LEAD_IN_BEATS ? String(n) : toDownbeat > -beat && toDownbeat <= 0 ? 'GO' : null
+      setCount(cnt)
 
-      drawFrame(fg, { notes, results: run.results, t, pressedAt })
-      g.drawImage(frame, 0, 0, canvas.width, canvas.height)
+      const f = fitRef.current
+      drawFrame(fg, { notes, results: run.results, t, pressedAt, text: { count: cnt, judge, scale: f.dpr / f.s } })
+      g.drawImage(frame, 0, 0, canvas.width, canvas.height) // whole-number scale, smoothing off
 
       if (t > lastNote + OUTRO && run.done) {
         onDone({
@@ -112,7 +137,8 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
 
     ;(async () => {
       try {
-        const buffer = await loadTrack(song, notes) // fully decoded before any countdown
+        // fully decoded before any countdown; the face loaded before the first canvas draw
+        const [buffer] = await Promise.all([loadTrack(song, notes), pixelFontReady()])
         if (cancelled) return
         const c = audioContext()
         const beat = 60 / song.bpm
@@ -162,7 +188,7 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
     return () => {
       cancelled = true
       cancelAnimationFrame(raf)
-      ro.disconnect()
+      window.removeEventListener('resize', refit)
       window.removeEventListener('keydown', onKey)
       try {
         source?.stop()
@@ -181,43 +207,26 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
 
   const ms = (s: number) => `${s < 0 ? '−' : '+'}${Math.abs(Math.round(s * 1000))} ms ${s < 0 ? 'early' : 'late'}`
 
+  const px = (logical: number) => (logical * fit.s) / fit.dpr // logical playfield px → CSS px
+  // below the always-visible Skip button (Night.tsx: fixed at 16px, ~44px tall) on short letterboxes
+  // Score / Combo: above the stage when the letterbox has room for them under the Skip button
+  // (390: the stage is cropped and the lanes fill it); otherwise inside, below the button.
+  const hudTop = fit.top >= 184 ? -72 : Math.max(16, 80 - fit.top)
+  const judgePx = cssText(24, fit.dpr / fit.s)
+  // lane labels: two rows (SPACE is wider than a lane at small scales) under the hit line when
+  // the 30 logical px there hold them (≥ 72 CSS px), otherwise just under the stage
+  const labelsInside = px(VIEW.h - FIELD.hitY - FIELD.noteH) >= 72
+
   return (
-    <div className="flex h-full w-full items-center justify-center">
-      {/* letterboxed 16:9 stage */}
-      <div ref={boxRef} className="relative aspect-video w-[min(100vw,calc(100svh*16/9))]">
+    <div className="absolute inset-0 overflow-hidden bg-night-bg font-pixel">
+      {/* the stage: whole device pixels, integer scale, letterboxed in the stage colour */}
+      <div className="absolute" style={{ left: fit.left, top: fit.top, width: fit.w, height: fit.h }}>
         <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full [image-rendering:pixelated]" />
+        {/* CRT: static scanlines over the playfield only, under every piece of DOM text (palette.ts) */}
+        <div aria-hidden className="crt-scanlines pointer-events-none absolute inset-0" />
 
-        {/* HUD */}
-        <div className="pointer-events-none absolute inset-0 font-mono text-white">
-          <div className="absolute left-[3%] top-[5%] text-[clamp(14px,1.6vw,22px)] font-medium tabular-nums">
-            <div className="label text-white/80">Score</div>
-            <div aria-live="off">{hud.score.toLocaleString()}</div>
-          </div>
-          <div className="absolute right-[3%] top-[5%] text-right text-[clamp(14px,1.6vw,22px)] font-medium tabular-nums">
-            <div className="label text-white/80">Combo</div>
-            <div>
-              {hud.combo}
-              {hud.mult > 1 && <span className="ml-2 text-[#B8FF3B]">×{hud.mult}</span>}
-            </div>
-          </div>
-          {last && (
-            <div key={last.id} className="absolute inset-x-0 top-[52%] text-center" aria-live="polite">
-              <div className="text-[clamp(16px,2.4vw,34px)] font-bold" style={{ color: JUDGE_COLOR[last.judgement] }}>
-                {JUDGE_TEXT[last.judgement]}
-              </div>
-              {last.showOffset && last.delta !== null && (
-                <div className="text-[clamp(14px,1.3vw,18px)] text-white/90">{ms(last.delta)}</div>
-              )}
-            </div>
-          )}
-          {(count || loading || error) && (
-            <div className="absolute inset-x-0 top-[30%] text-center text-[clamp(28px,6vw,80px)] font-bold" aria-live="assertive">
-              {error ? <span className="text-[clamp(14px,1.4vw,20px)] text-[#FF2E88]">{error}</span> : loading ? <span className="text-[clamp(14px,1.4vw,20px)]">Decoding track…</span> : count}
-            </div>
-          )}
-        </div>
-
-        {/* lane keys + touch targets: stable DOM hit layers, never the canvas */}
+        {/* lane keys + touch targets: stable DOM hit layers, never the canvas. Labels alternate two
+            rows so SPACE never overlaps F or J on a narrow stage */}
         {Array.from({ length: LANES }, (_, i) => (
           <button
             key={i}
@@ -229,13 +238,47 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
             style={{ left: `${laneCenterPct(i)}%` }}
           >
             <span
-              className="label absolute bottom-[3%] left-1/2 -translate-x-1/2 whitespace-nowrap"
+              className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-px-16 uppercase ${labelsInside ? (i % 2 ? 'bottom-12' : 'bottom-4') : i % 2 ? 'top-[calc(100%+3rem)]' : 'top-[calc(100%+1rem)]'}`}
               style={{ color: LANE_COLORS[i] }}
             >
               {KEY_LABELS[keymap][i]}
             </span>
           </button>
         ))}
+      </div>
+
+      {/* HUD: DOM text in the pixel face, inside the VISIBLE part of the stage (it may be cropped) */}
+      <div className="pointer-events-none absolute text-night-ink" style={{ left: fit.visL, top: fit.top, width: fit.visW, height: fit.h }}>
+        <div className="absolute left-4" style={{ top: hudTop }}>
+          <div className="text-px-16 uppercase text-night-soft">Score</div>
+          <div className="text-px-24 tabular-nums">{hud.score.toLocaleString()}</div>
+        </div>
+        <div className="absolute right-4 text-right" style={{ top: hudTop }}>
+          <div className="text-px-16 uppercase text-night-soft">Combo</div>
+          <div className="text-px-24 tabular-nums">
+            {hud.combo}
+            {hud.mult > 1 && <span className="ml-2 text-night-lime">×{hud.mult}</span>}
+          </div>
+        </div>
+        {/* the judgement word is drawn in the canvas; its ms offset sits under it, in the DOM */}
+        {last?.showOffset && last.delta !== null && (
+          <div key={last.id} className="absolute inset-x-0 text-center text-px-16 uppercase text-night-ink" style={{ top: px(152) + judgePx / 2 * (fit.s / fit.dpr) + 8 }}>
+            {ms(last.delta)}
+          </div>
+        )}
+        {(loading || error) && (
+          <div className="absolute inset-x-4 top-[30%] text-center text-px-16 uppercase">
+            {error ? <span className="text-night-pink">{error}</span> : 'Decoding track…'}
+          </div>
+        )}
+      </div>
+
+      {/* what the canvas draws, for screen readers */}
+      <div className="sr-only" aria-live="polite">
+        {last ? `${JUDGE_TEXT[last.judgement]}${last.showOffset && last.delta !== null ? ', ' + ms(last.delta) : ''}` : ''}
+      </div>
+      <div className="sr-only" aria-live="assertive">
+        {count}
       </div>
     </div>
   )

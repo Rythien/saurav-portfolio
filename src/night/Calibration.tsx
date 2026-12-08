@@ -107,11 +107,11 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
   const shaky = result && result.spread > CALIBRATION.maxSpread
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-8 px-5 text-center">
-      <p className="label text-[#2EE6FF]">Calibration · required before your first set</p>
-      <h1 className="statement text-display-s text-white">Tap to the beat</h1>
-      <p className="text-body-l text-white/85">
-        You’ll hear four high clicks, then eight beats. Tap <span className="label text-white">Space</span> (or any lane
+    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-8 px-4 text-center">
+      <p className="text-px-16-loose uppercase text-night-cyan">Calibration · required before your first set</p>
+      <h1 className="text-px-24 uppercase text-night-ink">Tap to the beat</h1>
+      <p className="text-px-16-loose text-night-soft">
+        You’ll hear four high clicks, then eight beats. Tap <span className="uppercase text-night-ink">Space</span> (or any lane
         key, or the pad) on each of the eight. Listen, don’t watch: the screen won’t flash on the beat.
       </p>
 
@@ -120,15 +120,15 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
         type="button"
         disabled={phase !== 'running'}
         aria-label="Tap pad"
-        className="relative grid h-40 w-full place-items-center rounded-3xl border-2 border-white/25 bg-white/[0.04] disabled:opacity-60"
+        className="group relative grid h-40 w-full place-items-center rounded-3xl border-2 border-night-muted bg-night-panel"
       >
-        <span className="visual label text-white">{phase === 'running' ? status : 'Tap pad'}</span>
+        <span className="visual text-px-16 uppercase text-night-ink group-disabled:text-night-muted">{phase === 'running' ? status : 'Tap pad'}</span>
         <span aria-hidden className="hit" />
       </button>
 
       <ol aria-label="Beats tapped" className="flex gap-2">
         {tapped.map((t, i) => (
-          <li key={i} className={`h-3 w-3 rounded-full ${t ? 'bg-[#B8FF3B]' : 'bg-white/20'}`}>
+          <li key={i} className={`h-4 w-4 rounded-full ${t ? 'bg-night-lime' : 'border-2 border-night-muted'}`}>
             <span className="sr-only">{`Beat ${i + 1}: ${t ? 'tapped' : 'not tapped'}`}</span>
           </li>
         ))}
@@ -136,18 +136,18 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
 
       <div aria-live="polite" className="min-h-[3rem]">
         {phase === 'result' && result && (
-          <p className="text-body-l text-white">
-            Your offset: <span className="font-mono font-medium text-[#B8FF3B]">{ms(result.offset)}</span> · spread ±
+          <p className="text-px-16-loose text-night-ink">
+            Your offset: <span className="text-night-lime">{ms(result.offset)}</span> · spread ±
             {Math.round(result.spread * 1000)} ms from {result.taps} taps
-            {shaky && <span className="block text-[#FFB020]">Those taps were uneven. Another go will be more accurate.</span>}
+            {shaky && <span className="block text-night-amber">Those taps were uneven. Another go will be more accurate.</span>}
           </p>
         )}
-        {phase === 'result' && !result && <p className="text-body-l text-[#FFB020]">{status}</p>}
+        {phase === 'result' && !result && <p className="text-px-16-loose text-night-amber">{status}</p>}
       </div>
 
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-4">
         {phase !== 'running' && (
-          <button type="button" onClick={start} className="label relative rounded-full border-2 border-white/40 px-6 py-3 text-white">
+          <button type="button" onClick={start} className="relative rounded-full border-2 border-night-muted px-6 py-4 text-px-16 uppercase text-night-ink">
             <span className="visual">{phase === 'intro' ? 'Start calibration' : 'Try again'}</span>
             <span aria-hidden className="hit" />
           </button>
@@ -160,14 +160,14 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
               saveCalibration(result)
               onDone(result)
             }}
-            className="label relative rounded-full bg-[#B8FF3B] px-6 py-3 text-black"
+            className="relative rounded-full bg-night-lime px-6 py-4 text-px-16 uppercase text-night-bg"
           >
             <span className="visual">Save and play</span>
             <span aria-hidden className="hit" />
           </button>
         )}
         {phase === 'intro' && previous && (
-          <button type="button" onClick={() => onDone(previous)} className="label relative rounded-full px-6 py-3 text-white underline">
+          <button type="button" onClick={() => onDone(previous)} className="relative rounded-full px-6 py-4 text-px-16 uppercase text-night-ink underline">
             <span className="visual">Keep {ms(previous.offset)}</span>
             <span aria-hidden className="hit" />
           </button>

@@ -5,6 +5,7 @@ import { SONGS, validateChart, type Difficulty } from './chart'
 import { KEY_LABELS, type Judgement } from './constants'
 import { loadTrack, unlockAudio } from './audio'
 import Play, { type RunResult } from './Play'
+import './font' // the pixel face: requested when this chunk loads, never by DAY
 
 type Screen = 'title' | 'calibrate' | 'play' | 'results'
 
@@ -45,43 +46,43 @@ export default function Night({ onExit }: { onExit: () => void }) {
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`
 
   return (
-    <div className="fixed inset-0 z-veil overflow-auto bg-[#050507] text-white">
+    <div className="fixed inset-0 z-veil overflow-auto bg-night-bg font-pixel text-night-ink">
       {/* always visible, so nobody is trapped */}
       <button
         type="button"
         onClick={onExit}
-        className="label fixed left-4 top-4 z-10 rounded-full border-2 border-white/40 bg-black/60 px-4 py-2 text-white"
+        className="fixed left-4 top-4 z-10 max-w-[calc(100vw-2rem)] rounded-full border-2 border-night-muted bg-night-bg px-4 py-2 text-left text-px-16 uppercase text-night-ink"
       >
         <span className="visual">← Skip to the portfolio</span>
         <span aria-hidden className="hit" />
       </button>
 
-      <div className="flex min-h-full items-center justify-center py-20">
+      <div className="flex min-h-full items-center justify-center py-24">
         {screen === 'title' && (
-          <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-7 px-5 text-center">
-            <p className="label text-[#FF2E88]">Night set</p>
-            <h1 className="statement text-display-m text-white">{song.title}</h1>
-            <p className="label text-white/85">
+          <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-8 px-4 text-center">
+            <p className="text-px-16 uppercase text-night-pink">Night set</p>
+            <h1 className="text-px-32 uppercase text-night-ink">{song.title}</h1>
+            <p className="text-px-16 uppercase text-night-soft">
               {song.bpm} BPM · {DIFFICULTY} · {notes.length} notes
             </p>
             {song.placeholder && (
               <p
                 role="note"
-                className="rounded-2xl border-2 border-dashed border-[#FFB020] px-5 py-4 text-body text-[#FFB020]"
+                className="rounded-2xl border-2 border-dashed border-night-amber px-4 py-4 text-px-16-loose text-night-amber"
               >
-                <span className="label mb-1 block">Placeholder audio</span>
+                <span className="mb-2 block uppercase">Placeholder audio</span>
                 {song.placeholder.label}
               </p>
             )}
-            <p className="text-body text-white/85">
-              Keys <span className="label text-white">{KEY_LABELS[KEYMAP].join(' · ')}</span>. Esc quits a run.
+            <p className="text-px-16-loose text-night-soft">
+              Keys <span className="uppercase text-night-ink">{KEY_LABELS[KEYMAP].join(' · ')}</span>. Esc quits a run.
             </p>
-            <button type="button" onClick={play} className="label relative rounded-full bg-[#B8FF3B] px-8 py-3.5 text-black">
+            <button type="button" onClick={play} className="relative rounded-full bg-night-lime px-8 py-4 text-px-16 uppercase text-night-bg">
               <span className="visual">{cal ? 'Play' : 'Calibrate, then play'}</span>
               <span aria-hidden className="hit" />
             </button>
             {cal && (
-              <button type="button" onClick={() => setScreen('calibrate')} className="label relative px-4 py-2 text-white underline">
+              <button type="button" onClick={() => setScreen('calibrate')} className="relative px-4 py-2 text-px-16 uppercase text-night-ink underline">
                 <span className="visual">Recalibrate (now {ms(cal.offset)})</span>
                 <span aria-hidden className="hit" />
               </button>
@@ -104,7 +105,7 @@ export default function Night({ onExit }: { onExit: () => void }) {
           <div className="fixed inset-0">
             <Play key={runKey} song={song} notes={notes} offset={cal.offset} keymap={KEYMAP} onDone={onDone} onQuit={onQuit} />
             {song.placeholder && (
-              <p className="label pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-[#FFB020] px-3 py-1 text-[#FFB020]">
+              <p className="pointer-events-none fixed bottom-2 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border-2 border-night-amber bg-night-bg px-4 py-2 text-center text-px-16 uppercase text-night-amber">
                 Placeholder audio, not Saurav’s playing
               </p>
             )}
@@ -112,10 +113,10 @@ export default function Night({ onExit }: { onExit: () => void }) {
         )}
 
         {screen === 'results' && result && (
-          <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 px-5 text-center">
-            <p className="label text-[#FF2E88]">Set complete</p>
-            <p className="statement text-display-m tabular-nums text-white">{result.score.toLocaleString()}</p>
-            <dl className="grid w-full grid-cols-2 gap-4 text-left sm:grid-cols-4">
+          <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-8 px-4 text-center">
+            <p className="text-px-16 uppercase text-night-pink">Set complete</p>
+            <p className="text-px-32 tabular-nums text-night-ink">{result.score.toLocaleString()}</p>
+            <dl className="grid w-full grid-cols-1 gap-4 text-left sm:grid-cols-2">
               {(
                 [
                   ['Accuracy', pct(result.accuracy)],
@@ -124,21 +125,26 @@ export default function Night({ onExit }: { onExit: () => void }) {
                   ['Notes', String(result.notes)],
                 ] as const
               ).map(([k, v]) => (
-                <div key={k} className="rounded-xl border border-white/20 p-3">
-                  <dt className="label text-white/80">{k}</dt>
-                  <dd className="mt-1 font-mono text-lg font-medium tabular-nums">{v}</dd>
+                <div key={k} className="rounded-xl border-2 border-night-muted bg-night-panel p-4">
+                  <dt className="text-px-16 uppercase text-night-soft">{k}</dt>
+                  <dd className="mt-2 text-px-16 tabular-nums text-night-ink">{v}</dd>
                 </div>
               ))}
             </dl>
-            <p className="label text-white/90">
-              {(['perfect', 'good', 'ok', 'miss'] as Judgement[]).map((j) => `${j} ${result.counts[j]}`).join(' · ')}
+            <p className="text-px-16-loose uppercase text-night-soft">
+              {(['perfect', 'good', 'ok', 'miss'] as Judgement[]).map((j, i) => (
+                <span key={j}>
+                  {i > 0 && ' · '}
+                  <span className="whitespace-nowrap">{`${j} ${result.counts[j]}`}</span>
+                </span>
+              ))}
             </p>
-            <div className="flex gap-3">
-              <button type="button" onClick={play} className="label relative rounded-full bg-[#B8FF3B] px-6 py-3 text-black">
+            <div className="flex flex-wrap justify-center gap-4">
+              <button type="button" onClick={play} className="relative rounded-full bg-night-lime px-6 py-4 text-px-16 uppercase text-night-bg">
                 <span className="visual">Play again</span>
                 <span aria-hidden className="hit" />
               </button>
-              <button type="button" onClick={() => setScreen('title')} className="label relative rounded-full border-2 border-white/40 px-6 py-3">
+              <button type="button" onClick={() => setScreen('title')} className="relative rounded-full border-2 border-night-muted px-6 py-4 text-px-16 uppercase text-night-ink">
                 <span className="visual">Back</span>
                 <span aria-hidden className="hit" />
               </button>

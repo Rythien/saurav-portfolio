@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss'
 import plugin from 'tailwindcss/plugin.js' // explicit file: scripts/contrast.mjs imports this config under Node ESM
 import { DUR, EASE, SCROLL_FX } from './src/lib/motion.ts'
+import { LANE, NIGHT, PIXEL_FONT, SCANLINE } from './src/night/palette.ts'
 
 const s = (sec: number) => `${Math.round(sec * 1000)}ms`
 
@@ -312,12 +313,15 @@ export default {
         panel: token('panel'),
         stage: '#050507', // FIXED, never a variable, = night paper: see the note above
         'stage-ink': '#EEF0F3', // FIXED: text on the stage (17.6:1), never follows a surface
+        // NIGHT (the game): a fixed palette, ratios measured in src/night/palette.ts, the one source
+        night: { ...NIGHT, pink: LANE[0].base, cyan: LANE[1].base, lime: LANE[2].base, amber: LANE[3].base, violet: LANE[4].base },
       },
       fontFamily: {
         display: ['Archivo', 'system-ui', 'sans-serif'],
         body: ['Archivo', 'system-ui', 'sans-serif'],
         sans: ['Archivo', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        pixel: [PIXEL_FONT], // NIGHT only; the face is loaded by the NIGHT chunk (src/night/font.ts)
       },
       fontSize: {
         // Mono labels & numbers. Floor of the whole scale: 14px / 500.
@@ -326,6 +330,12 @@ export default {
         body: ['1rem', { lineHeight: '1.6' }],
         'body-l': ['clamp(1.0625rem, 0.96rem + 0.42vw, 1.3125rem)', { lineHeight: '1.5' }],
         // Display steps are not here: DISPLAY above, generated as utilities by the plugin.
+        // NIGHT: Press Start 2P on its 8px grid. DOM text is real pixels, not upscaled, so the floor
+        // is 16 (8 is unreadable there and under the 14px rule); every size and leading is ×8.
+        'px-16': ['16px', { lineHeight: '24px', letterSpacing: '0' }],
+        'px-16-loose': ['16px', { lineHeight: '32px', letterSpacing: '0' }], // running text: pixel faces need the air
+        'px-24': ['24px', { lineHeight: '32px', letterSpacing: '0' }],
+        'px-32': ['32px', { lineHeight: '40px', letterSpacing: '0' }],
       },
       opacity: {
         dim: String(SCROLL_FX.dimTo), // services rows not under the pointer
@@ -438,6 +448,8 @@ export default {
           fontStretch: '100%',
           letterSpacing: '-0.06em',
         },
+        // NIGHT scanlines: 1px of black at 22% every 3px, one static overlay (the CRT treatment, nothing else)
+        '.crt-scanlines': { backgroundImage: `repeating-linear-gradient(to bottom, ${SCANLINE} 0 1px, transparent 1px 3px)` },
         // Mono label: 14px / 500, ink — never thin grey.
         '.label': {
           fontFamily: '"JetBrains Mono", ui-monospace, monospace',
