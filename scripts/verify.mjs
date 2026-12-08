@@ -1,7 +1,7 @@
 // npm run verify: the whole check suite, in order, in both engines. Nothing to remember.
 //   1. build (tsc + vite)            2. token contrast table (scripts/contrast.mjs)
 //   3. a dev server on its own port (the A2 and click checks use dev-only scroll handles)
-//   4. for Edge, then Firefox: rendered contrast, A2 choreography, real-click check
+//   4. for Edge, then Firefox: rendered contrast, A2 choreography, pin boundary, real-click check
 //   5. a summary; exit 1 if anything failed
 // One browser at a time (the machine is short on memory). Edge-only extras (shoot-hero,
 // check-b1, captures) stay separate: they are not pass/fail gates for every change.
@@ -43,6 +43,7 @@ try {
       const env = { ENGINE: engine }
       run(`[${engine}] rendered contrast`, process.execPath, ['scripts/check-contrast-dom.cjs', BASE], env)
       run(`[${engine}] A2 choreography`, process.execPath, ['scripts/check-a2.cjs', shots, BASE], env)
+      run(`[${engine}] pin boundary`, process.execPath, ['scripts/check-pin.cjs', BASE], env)
       run(`[${engine}] real clicks`, process.execPath, ['scripts/click-check.cjs', BASE], env)
     }
   }
