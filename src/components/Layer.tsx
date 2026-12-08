@@ -55,7 +55,11 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
         <LayerChrome />
       </div>
       <div data-layer-body="" className={`relative bg-paper text-ink [clip-path:var(--clip,inset(0px_0px_0px_0px))] pr-[var(--gutter-r)] ${bodyClassName ?? ''}`}>
-        <LayerChrome />
+        {/* --chrome-clip lets a layer split its own chrome (the hero: paper copy above its tear, a
+            night copy below it). Unset: no clip, no stacking context, the chrome as before */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 [clip-path:var(--chrome-clip,none)]">
+          <LayerChrome />
+        </div>
         {children}
       </div>
     </Tag>

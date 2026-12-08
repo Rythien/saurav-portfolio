@@ -13,9 +13,11 @@ const s = (sec: number) => `${Math.round(sec * 1000)}ms`
  * opacity modifiers (bg-paper/85, border-ink/25) keep working. `rule` carries its own
  * alpha and is used as a whole colour.
  *
- * `stage` is deliberately NOT here: it is a fixed hex (below). headFrame.ts feathers the
- * head render into #050505 and the stage matches it; a stage that shifted per surface
- * would draw a visible rectangle around his face.
+ * `stage` is deliberately NOT here: it is a fixed hex (below), the SAME value as night's
+ * paper. The head render sits on its own dark ground and headFrame.ts feathers its edge
+ * to transparent, so whatever is behind it must be this one dark; a stage that shifted per
+ * surface would draw a visible rectangle around his face. The hero puts the head straight
+ * on the night surface (no card), which is why the two are one value.
  */
 export type SurfaceTokens = {
   paper: string
@@ -122,7 +124,7 @@ export default {
         rule: 'var(--rule)',
         signal: token('signal'),
         panel: token('panel'),
-        stage: '#060607', // FIXED, never a variable: see the note above
+        stage: '#050507', // FIXED, never a variable, = night paper: see the note above
         'stage-ink': '#EEF0F3', // FIXED: text on the stage (17.6:1), never follows a surface
       },
       fontFamily: {
@@ -153,6 +155,10 @@ export default {
         'chapter-l': ['clamp(3rem, 1rem + 9vw, 10rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
         // the vertical wordmark is sized from viewport HEIGHT: its length runs along the screen's height
         wordmark: [WORDMARK_SIZE, { lineHeight: '0.8', letterSpacing: '-0.01em' }],
+        // HERO DUALITY (BY DAY / BY NIGHT): the chapter register, past chapter-xl. One line each from sm;
+        // below sm each phrase stacks on two lines (BY / DAY) at a size set by the longest word, NIGHT.
+        duality: ['clamp(4.5rem, 1rem + 14vw, 18rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
+        'duality-stack': ['clamp(4rem, 0.5rem + 30vw, 10rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
         'display-l': ['clamp(2.25rem, 0.6rem + 5.4vw, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
       },
       opacity: {

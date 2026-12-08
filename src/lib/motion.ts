@@ -177,6 +177,11 @@ export const TEAR = {
     [1303, 157],
     [419, 811],
   ],
+  /** The hero's STATIC tear (no scroll): its own region of the tile, away from every wipe's. Chosen by
+   *  search: no islands on the head at 1440 or 390, and the ridge reaching into his hair at both. */
+  heroRegion: [950, 60],
+  /** The hero's ramp length, px: the mid-wipe look, a little shorter so the islands stay off the type. */
+  heroZ: 200,
 } as const
 
 export const SKEW = {

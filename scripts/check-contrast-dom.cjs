@@ -114,14 +114,36 @@ withServer(async (base) => {
           if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) continue
           const r = el.getBoundingClientRect()
           if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue
-          const bg = backdrop(el)
+          let bg = backdrop(el)
           if (!bg) continue
           const fgRaw = parse(cs.color)
           const size = parseFloat(cs.fontSize)
           const weight = parseInt(cs.fontWeight, 10)
           const large = size >= 24 || (size >= 18.66 && weight >= 700)
-          const fg = over(fgRaw, bg)
-          const cr = ratio(fg, bg)
+          // mix-blend-mode: difference (the hero's chrome, sections/HeroSection.tsx) draws |fg − backdrop|,
+          // and fixed chrome crosses that section's split, so grade the drawn colour over EVERY surface in
+          // the blended group's section and keep the worst. Anything else: fg composited over its backdrop.
+          let blend = null
+          for (let e = el; e && !blend; e = e.parentElement) if (getComputedStyle(e).mixBlendMode === 'difference') blend = e
+          const grounds = [bg]
+          if (blend) {
+            const section = blend.closest('section') ?? blend.parentElement
+            for (const s of section.querySelectorAll('[data-surface]')) {
+              const c = parse(getComputedStyle(s).backgroundColor)
+              if (c && c[3] >= 1 && !blend.contains(s)) grounds.push(c.slice(0, 3))
+            }
+          }
+          let fg = over(fgRaw, bg)
+          let cr = Infinity
+          for (const g of grounds) {
+            const drawn = blend ? [0, 1, 2].map((i) => Math.abs(fgRaw[i] - g[i]) * fgRaw[3] + g[i] * (1 - fgRaw[3])) : over(fgRaw, g)
+            const r0 = ratio(drawn, g)
+            if (r0 < cr) {
+              cr = r0
+              fg = drawn
+              bg = g
+            }
+          }
           n++
           const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()
           if (cr < 3 || (cr < 4.5 && !large)) {

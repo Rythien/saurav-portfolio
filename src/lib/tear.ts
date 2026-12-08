@@ -68,6 +68,20 @@ export function bandFrame(p: number, inset: number, vh: number, index: number): 
   ]
 }
 
+/**
+ * A STATIC torn band (the hero): the same field, ramp builder and filter as the wipe, frozen at
+ * ramp length Z on `region` of the tile. Painted flipped (scaleY(−1)) it tears DOWNWARD: the full
+ * line is `full` px below the band's top. Returns null until the noise exists.
+ */
+export function staticBand(Z: number, region: readonly [number, number]) {
+  if (!state.url) return null
+  return {
+    image: `${rampFor(Z)}, url(${state.url})`,
+    position: `0 0, ${mod(-region[0], TILE_W) - TILE_W}px ${mod(-region[1], TILE_H) - TILE_H}px`,
+    full: 2 + TEAR.margin * Z,
+  }
+}
+
 /** `url(#…)` of the filter that paints the torn zone in the given surface colour (RGB channels, "r g b"). */
 export function filterFor(channels: string) {
   const key = channels.trim().replace(/\s+/g, '-')
