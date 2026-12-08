@@ -120,7 +120,7 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
         type="button"
         disabled={phase !== 'running'}
         aria-label="Tap pad"
-        className="group relative grid h-40 w-full place-items-center rounded-3xl border-2 border-night-muted bg-night-panel"
+        className="group relative grid h-40 w-full place-items-center border-2 border-night-muted bg-night-panel"
       >
         <span className="visual text-px-16 uppercase text-night-ink group-disabled:text-night-muted">{phase === 'running' ? status : 'Tap pad'}</span>
         <span aria-hidden className="hit" />
@@ -147,7 +147,7 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
 
       <div className="flex flex-wrap justify-center gap-4">
         {phase !== 'running' && (
-          <button type="button" onClick={start} className="relative rounded-full border-2 border-night-muted px-6 py-4 text-px-16 uppercase text-night-ink">
+          <button type="button" onClick={start} className="relative border-2 border-night-muted px-6 py-4 text-px-16 uppercase text-night-ink">
             <span className="visual">{phase === 'intro' ? 'Start calibration' : 'Try again'}</span>
             <span aria-hidden className="hit" />
           </button>
@@ -160,14 +160,14 @@ export default function Calibration({ onDone, previous }: { onDone: (c: Cal) => 
               saveCalibration(result)
               onDone(result)
             }}
-            className="relative rounded-full bg-night-lime px-6 py-4 text-px-16 uppercase text-night-bg"
+            className="relative bg-night-lime px-6 py-4 text-px-16 uppercase text-night-bg"
           >
             <span className="visual">Save and play</span>
             <span aria-hidden className="hit" />
           </button>
         )}
         {phase === 'intro' && previous && (
-          <button type="button" onClick={() => onDone(previous)} className="relative rounded-full px-6 py-4 text-px-16 uppercase text-night-ink underline">
+          <button type="button" onClick={() => onDone(previous)} className="relative px-6 py-4 text-px-16 uppercase text-night-ink underline">
             <span className="visual">Keep {ms(previous.offset)}</span>
             <span aria-hidden className="hit" />
           </button>

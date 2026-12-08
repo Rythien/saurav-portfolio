@@ -51,7 +51,7 @@ export default function Night({ onExit }: { onExit: () => void }) {
       <button
         type="button"
         onClick={onExit}
-        className="fixed left-4 top-4 z-10 max-w-[calc(100vw-2rem)] rounded-full border-2 border-night-muted bg-night-bg px-4 py-2 text-left text-px-16 uppercase text-night-ink"
+        className="fixed left-4 top-4 z-10 max-w-[calc(100vw-2rem)] border-2 border-night-muted bg-night-bg px-4 py-2 text-left text-px-16 uppercase text-night-ink"
       >
         <span className="visual">← Skip to the portfolio</span>
         <span aria-hidden className="hit" />
@@ -68,7 +68,7 @@ export default function Night({ onExit }: { onExit: () => void }) {
             {song.placeholder && (
               <p
                 role="note"
-                className="rounded-2xl border-2 border-dashed border-night-amber px-4 py-4 text-px-16-loose text-night-amber"
+                className="border-2 border-dashed border-night-amber px-4 py-4 text-px-16-loose text-night-amber"
               >
                 <span className="mb-2 block uppercase">Placeholder audio</span>
                 {song.placeholder.label}
@@ -77,7 +77,7 @@ export default function Night({ onExit }: { onExit: () => void }) {
             <p className="text-px-16-loose text-night-soft">
               Keys <span className="uppercase text-night-ink">{KEY_LABELS[KEYMAP].join(' · ')}</span>. Esc quits a run.
             </p>
-            <button type="button" onClick={play} className="relative rounded-full bg-night-lime px-8 py-4 text-px-16 uppercase text-night-bg">
+            <button type="button" onClick={play} className="relative bg-night-lime px-8 py-4 text-px-16 uppercase text-night-bg">
               <span className="visual">{cal ? 'Play' : 'Calibrate, then play'}</span>
               <span aria-hidden className="hit" />
             </button>
@@ -105,7 +105,7 @@ export default function Night({ onExit }: { onExit: () => void }) {
           <div className="fixed inset-0">
             <Play key={runKey} song={song} notes={notes} offset={cal.offset} keymap={KEYMAP} onDone={onDone} onQuit={onQuit} />
             {song.placeholder && (
-              <p className="pointer-events-none fixed bottom-2 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-full border-2 border-night-amber bg-night-bg px-4 py-2 text-center text-px-16 uppercase text-night-amber">
+              <p className="pointer-events-none fixed bottom-2 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 border-2 border-night-amber bg-night-bg px-4 py-2 text-center text-px-16 uppercase text-night-amber">
                 Placeholder audio, not Saurav’s playing
               </p>
             )}
@@ -125,7 +125,7 @@ export default function Night({ onExit }: { onExit: () => void }) {
                   ['Notes', String(result.notes)],
                 ] as const
               ).map(([k, v]) => (
-                <div key={k} className="rounded-xl border-2 border-night-muted bg-night-panel p-4">
+                <div key={k} className="border-2 border-night-muted bg-night-panel p-4">
                   <dt className="text-px-16 uppercase text-night-soft">{k}</dt>
                   <dd className="mt-2 text-px-16 tabular-nums text-night-ink">{v}</dd>
                 </div>
@@ -140,11 +140,11 @@ export default function Night({ onExit }: { onExit: () => void }) {
               ))}
             </p>
             <div className="flex flex-wrap justify-center gap-4">
-              <button type="button" onClick={play} className="relative rounded-full bg-night-lime px-6 py-4 text-px-16 uppercase text-night-bg">
+              <button type="button" onClick={play} className="relative bg-night-lime px-6 py-4 text-px-16 uppercase text-night-bg">
                 <span className="visual">Play again</span>
                 <span aria-hidden className="hit" />
               </button>
-              <button type="button" onClick={() => setScreen('title')} className="relative rounded-full border-2 border-night-muted px-6 py-4 text-px-16 uppercase text-night-ink">
+              <button type="button" onClick={() => setScreen('title')} className="relative border-2 border-night-muted px-6 py-4 text-px-16 uppercase text-night-ink">
                 <span className="visual">Back</span>
                 <span aria-hidden className="hit" />
               </button>
