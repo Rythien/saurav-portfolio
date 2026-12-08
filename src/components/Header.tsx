@@ -24,7 +24,8 @@ export default function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 isolate z-chrome h-header border-b border-rule bg-paper">
-      <div className="page-pad mx-auto flex h-full max-w-page items-center justify-between gap-6">
+      {/* on the CHROME RAIL at both ends (with the spine and the wordmark), not the content margin */}
+      <div className="flex h-full items-center justify-between gap-6 px-rail">
         <PressLink
           href="#home"
           cursor="Top"

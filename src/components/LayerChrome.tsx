@@ -10,7 +10,7 @@ import { PROFILE } from '../profile'
  */
 export function ChromePlayhead() {
   return (
-    <div aria-hidden className="pointer-events-none fixed left-2 top-[75svh] z-[1] md:left-3">
+    <div aria-hidden className="pointer-events-none fixed left-rail top-[75svh] z-[1]">
       <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />
     </div>
   )
@@ -29,6 +29,8 @@ export function ChromePlayhead() {
  *  - Wordmark (right edge, ≥ xl only): the alias, vertical, in the condensed chapter register.
  *    Layer bodies reserve a right gutter for it (--gutter-r) so it never overlaps content.
  *
+ * All of it sits on the CHROME RAIL (--rail, tailwind.config.ts), not the content margin.
+ *
  * Decorative and duplicated per layer: aria-hidden, pointer-events none.
  */
 export default function LayerChrome({ playhead = true }: { playhead?: boolean }) {
@@ -40,20 +42,20 @@ export default function LayerChrome({ playhead = true }: { playhead?: boolean })
   return (
     <div ref={ref} aria-hidden className="pointer-events-none">
       {/* rule + chapter ticks */}
-      <div className="fixed bottom-4 left-2 top-[calc(var(--header-h)+1rem)] z-[1] w-px bg-ink/30 md:left-3">
+      <div className="fixed bottom-4 left-rail top-[calc(var(--header-h)+1rem)] z-[1] w-px bg-ink/30">
         {CHAPTERS.map((c) => (
           <span key={c.n} data-tick className="absolute -left-1 top-0 h-px w-[9px] bg-ink" />
         ))}
       </div>
       {/* playhead on the heading-reveal line, with the current chapter */}
-      <div className="fixed left-2 top-[75svh] z-[1] md:left-3">
+      <div className="fixed left-rail top-[75svh] z-[1]">
         {playhead && <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />}
         <span data-chrome-label className="label absolute left-2 top-2 hidden whitespace-nowrap text-ink [writing-mode:vertical-rl] md:block">
           {CHAPTERS[ch].n} {CHAPTERS[ch].name}
         </span>
       </div>
       {/* the alias, vertical, in its reserved right gutter */}
-      <p className="chapter-title fixed right-4 top-[calc(var(--header-h)+1.5rem)] z-[1] hidden whitespace-nowrap text-wordmark text-ink [writing-mode:vertical-rl] xl:block">
+      <p className="chapter-title wordmark-on-rail fixed right-rail top-[calc(var(--header-h)+1.5rem)] z-[1] hidden whitespace-nowrap text-wordmark text-ink [writing-mode:vertical-rl] xl:block">
         {PROFILE.alias}
       </p>
     </div>

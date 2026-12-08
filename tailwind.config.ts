@@ -176,6 +176,13 @@ function displayStep({ size: [min, base, slope, unit, max], leading, register }:
  * off by up to 0.014em (T, a symmetric glyph, read 0.016 / 0.006; pixels read 0.015 / 0.015).
  * A display element names its first / last glyph (data-ink-l / data-ink-r, lib/ink.ts); the plugin
  * hangs it by that bearing, the right edge also cancelling the trailing tracking (--track).
+ *
+ * One glyph per ELEMENT, deliberately. A block that wraps hangs by its first (or last) line only.
+ * Known case, left as is: stacked BY NIGHT (below sm, right-aligned, lines BY / NIGHT) hangs by T, so
+ * the BY line ends ~0.025em (~3px at 125px) off the edge (Y overhangs, T doesn't). A per-word hang
+ * can't simply move to the word spans: from sm they run inline, and a right margin on BY would widen
+ * the word space by ~0.028em (~6px at 1440). Fixing it means a stacked-only rule beside the inline
+ * one, a second system for 3px; not worth it.
  */
 const INK: Record<Register, Record<string, [number, number]>> = {
   condensed: {
@@ -255,8 +262,26 @@ const INK: Record<Register, Record<string, [number, number]>> = {
     Z: [0.026, 0.033],
   },
 }
+/**
+ * TWO RAILS. The CONTENT MARGIN (.page-pad: 20 / 40 / 56px) carries everything readable. The CHROME
+ * RAIL, near the viewport edge, carries the chrome: the spine (left), the wordmark (right) and the
+ * masthead, both ends. One token, --rail (spacing: left-rail, right-rail, px-rail), so all three sit
+ * on one line at each breakpoint. Bounded by the margin: the spine's ticks, playhead and chapter
+ * label hang right of the rail and must clear the content (at 12px the playhead ends at 19px, inside
+ * the 20px margin at 390, and the label at 37px, inside 40px at md).
+ */
+const RAIL = { base: '0.75rem', xl: '1.25rem' }
+
 /** The vertical wordmark's size: one value feeds both the type step and the gutter it needs. */
 const WORDMARK_SIZE = displayStep(DISPLAY.wordmark).fontSize
+
+/**
+ * The vertical wordmark's cap line vs its box. MEASURED 2026-12-08 (Edge, 1440x900, 115px): set
+ * vertical-rl at line-height 0.8, the box's right side is the line's OVER edge, and the cap tops sit
+ * 4px (0.035em) inside it (ascender space less the negative half-leading). Hung by that so the INK,
+ * not the box, is on the chrome rail.
+ */
+const WORDMARK_CAP_INSET = 0.035
 
 /** The label's tracking: also how far a right-aligned label hangs inside its edge (label-flush-r). */
 const LABEL_TRACK = '0.04em'
@@ -322,6 +347,7 @@ export default {
       },
       spacing: {
         header: 'var(--header-h)', // h-header, pt-header, top-header …
+        rail: 'var(--rail)', // the chrome rail (RAIL above): left-rail, right-rail, px-rail
       },
       zIndex: {
         chrome: '100',
@@ -336,8 +362,9 @@ export default {
       // one rule per rotation surface; [data-surface] on a Layer (or <html>, for the chrome)
       // the right gutter layer bodies keep clear for the wordmark (shown ≥ xl only)
       addBase({
-        ':root': { '--gutter-r': '0px' },
-        '@media (min-width: 1280px)': { ':root': { '--gutter-r': `calc(${WORDMARK_SIZE} * 0.8 + 2.5rem)` } },
+        ':root': { '--gutter-r': '0px', '--rail': RAIL.base },
+        // the gutter: the wordmark's line box, on the rail, plus 1.5rem clear of the content
+        '@media (min-width: 1280px)': { ':root': { '--rail': RAIL.xl, '--gutter-r': `calc(${WORDMARK_SIZE} * 0.8 + var(--rail) + 1.5rem)` } },
       })
       // no mono labels on a statement-only surface: the per-layer chrome label disappears there
       addBase(
@@ -358,6 +385,8 @@ export default {
         '[data-ink-r]': { marginRight: 'calc(var(--ink-r, 0) * -1em - var(--track, 0em))' },
         // a right-aligned mono label: its tracking trails the last character, so it sits one unit inside
         '.label-flush-r': { marginRight: `-${LABEL_TRACK}` },
+        // the vertical wordmark: its cap line on the rail (WORDMARK_CAP_INSET)
+        '.wordmark-on-rail': { marginRight: `-${WORDMARK_CAP_INSET}em` },
       })
       const REGISTER_CLASS: Record<Register, string> = { condensed: '.chapter-title', normal: '.statement' }
       for (const [reg, glyphs] of Object.entries(INK) as [Register, Record<string, [number, number]>][]) {
