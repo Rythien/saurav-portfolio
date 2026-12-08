@@ -9,6 +9,8 @@ import ContactSection from './sections/ContactSection'
 import Footer from './sections/Footer'
 import ChapterTitle from './sections/chapter01/ChapterTitle'
 import Education from './sections/chapter01/Education'
+import ChapterHead from './sections/chapters/ChapterHead'
+import RedStatement from './sections/chapters/RedStatement'
 import Layer from './components/Layer'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
@@ -36,11 +38,23 @@ function Day() {
         <Layer as="div" surface="blue">
           <Education />
         </Layer>
-        {/* Chapters 02-04 are not built yet: the existing sections, unchanged, on one paper layer */}
+        {/*
+          Chapters 02-04: PAPER IS THE REST STATE. Each chapter opens on paper (its head, then its
+          content) and closes on ONE red statement, verbatim from profile.ts; the next chapter wipes
+          back to paper. No paper → red → blue triple: blue stays chapter 01's detail surface.
+        */}
+        {/* CHAPTER 02 · BY DAY: the role, the about text, the toolkit. Closes on subRole's first clause */}
         <Layer as="div" surface="paper">
-          <PhotoBand />
+          <ChapterHead index={1} id="by-day" />
           <AboutSection />
           <ServicesSection />
+        </Layer>
+        <Layer as="div" surface="red">
+          <RedStatement text="Securing networks by [day]." />
+        </Layer>
+        {/* Chapters 03-04 are not built yet: the remaining sections on one paper layer */}
+        <Layer as="div" surface="paper">
+          <PhotoBand />
           <ProjectsSection />
           <ContactSection />
         </Layer>

@@ -3,12 +3,12 @@
  * websites and playing guitar by night". Chapters own the numbers 01-04; sections inside
  * them carry none. Used by the ENTER gate, the chapter menu and the spine.
  *
- * `anchor` is where the chapter starts. Chapters 02-04 point at the existing sections
- * until they are built (docs/section-map.md).
+ * `anchor` is where the chapter starts: its opener (sections/chapters/ChapterHead.tsx), not a
+ * section inside it. Chapters not yet built still point at their first existing section.
  */
 export const CHAPTERS = [
   { n: '01', name: 'Groundwork', anchor: '#home' },
-  { n: '02', name: 'By day', anchor: '#services' },
+  { n: '02', name: 'By day', anchor: '#by-day' },
   { n: '03', name: 'By night', anchor: '#projects' },
   { n: '04', name: 'After hours', anchor: '#contact' },
 ] as const

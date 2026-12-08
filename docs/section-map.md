@@ -1,6 +1,6 @@
 # Section → colour map
 
-The rotation (paper → red → blue, then night for chapter 04) is in `docs/rotation.md`. This file decides **which section lands on which colour**. The rule that drives it: **red is statement-only**. A red section holds display type and nothing else: no body copy, no mono labels, no small numbers, no cards, no buttons. Every chapter therefore runs **paper (prose) → red (one statement) → blue (detail)**, so prose only ever lands on paper or blue.
+The rotation (paper → red → blue, then night for chapter 04) is in `docs/rotation.md`. This file decides **which section lands on which colour**. The rule that drives it: **red is statement-only**. A red section holds display type and nothing else: no body copy, no mono labels, no small numbers, no cards, no buttons. Chapter 01 runs **paper → red → blue**. From chapter 02 **paper is the rest state**: a chapter opens on paper (head, then prose) and closes on one red statement, and the next chapter wipes back to paper. Prose only ever lands on paper, blue or night.
 
 `scripts/check-contrast-dom.cjs` (part of `npm run check`) fails the build if anything on the rendered page breaks this, whatever the map says.
 
@@ -9,9 +9,9 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 | 01 | GROUNDWORK | Hero | paper | the animated head on its fixed stage, the statement, See the work, the disciplines ticker | yes |
 | 01 | | Chapter title | **red** | `GROUNDWORK` (condensed title) + one statement line | **no** |
 | 01 | | Education | blue | Master of IT (Cyber Security), Kaplan Business School; Bachelor of Information Security & Networking, AIHE; graduation photo | yes |
-| 02 | BY DAY | Role | paper | Cyber Security Specialist, CyberAgency Group, about text | yes |
-| 02 | | Statement | **red** | one display statement | **no** |
-| 02 | | Toolkit | blue | the skills array, services rows | yes |
+| 02 | BY DAY | Opener | paper | `02 BY DAY` (#by-day, the menu anchor) | no |
+| 02 | | Role, toolkit | paper | about text, stats, the skills array, services rows | yes |
+| 02 | | Statement | **red** | "Securing networks by [day]." (subRole, first clause): closes the chapter | **no** |
 | 03 | BY NIGHT | Guitar | paper | the photo band (his photos), the guitar line | yes |
 | 03 | | Statement | **red** | one display statement | **no** |
 | 03 | | Work | blue | **the projects track: cafe websites, Golden Temple House, cards with prose on `panel` #18295E (12.12:1)** | yes |
