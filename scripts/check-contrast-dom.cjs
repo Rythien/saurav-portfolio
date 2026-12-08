@@ -85,6 +85,15 @@ withServer(async (base) => {
           const stack = []
           for (let e = el; e; e = e.parentElement) {
             const cs = getComputedStyle(e)
+            // the previous surface's chrome copy (components/Layer.tsx) is a sibling ABOVE its colour
+            // field (so the torn band can sit between them): its backdrop is its own surface's paper
+            if (e.hasAttribute('data-layer-under')) {
+              const ch = cs.getPropertyValue('--paper').trim()
+              if (ch) {
+                stack.push([...ch.split(/\s+/).map(Number), 1])
+                break
+              }
+            }
             if (cs.backgroundImage !== 'none' && !cs.backgroundImage.startsWith('linear-gradient(transparent')) return null // image/gradient: not decidable here
             const c = parse(cs.backgroundColor)
             if (c && c[3] > 0) {
@@ -108,10 +117,10 @@ withServer(async (base) => {
           const bg = backdrop(el)
           if (!bg) continue
           const fgRaw = parse(cs.color)
-          const fg = over(fgRaw, bg)
           const size = parseFloat(cs.fontSize)
           const weight = parseInt(cs.fontWeight, 10)
           const large = size >= 24 || (size >= 18.66 && weight >= 700)
+          const fg = over(fgRaw, bg)
           const cr = ratio(fg, bg)
           n++
           const hex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()

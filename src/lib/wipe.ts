@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { WIPE, prefersReducedMotion } from './motion'
+import { bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
 
 /**
  * SECTION-LAYER WIPE
@@ -22,11 +23,14 @@ import { WIPE, prefersReducedMotion } from './motion'
  * Also owns "the current surface": the layer whose colour has reached the fixed header. It
  * sets <html data-surface> (so the chrome takes that surface's tokens) and <meta theme-color>.
  *
- * Reduced motion: no wipe; each section simply shows its own colour (clipped only to its own box), and the current
+ * The front is torn, not straight (lib/tear.ts): a band per layer paints the ragged zone and its
+ * islands ahead of the straight body clip, in the incoming surface's colour.
+ *
+ * Reduced motion: no wipe, no band; each section simply shows its own colour (clipped only to its own box), and the current
  * surface still switches (instantly) for the chrome.
  */
 
-type LayerRec = { el: HTMLElement; body: HTMLElement; under: HTMLElement; top: number; clip: string }
+type LayerRec = { el: HTMLElement; body: HTMLElement; under: HTMLElement[]; band: HTMLElement; top: number; clip: string; banded: boolean }
 
 const layers: LayerRec[] = []
 let raf = false
@@ -57,10 +61,15 @@ function measure() {
   layers.forEach((l, i) => {
     const prev = layers[i - 1]
     // the field under this layer is the previous layer's surface: its colour and its chrome copy
-    if (prev?.el.dataset.surface) {
-      l.under.dataset.surface = prev.el.dataset.surface
-      l.under.hidden = false
-    } else l.under.hidden = true
+    // (two elements: the colour field below the band, the chrome copy above it)
+    for (const u of l.under) {
+      if (prev?.el.dataset.surface) {
+        u.dataset.surface = prev.el.dataset.surface
+        u.hidden = false
+      } else u.hidden = true
+    }
+    // the band paints this layer's own surface colour
+    if (!reduce) l.band.style.filter = filterFor(getComputedStyle(l.body).getPropertyValue('--paper'))
   })
   lastY = NaN // force the next tick to repaint
 }
@@ -97,6 +106,21 @@ function tick() {
       l.clip = clip
       l.body.style.setProperty('--clip', clip)
     }
+    // the torn zone ahead of the front, only while this layer is mid-wipe
+    if (!reduce && i > 0 && noiseUrl()) {
+      const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
+      const on = p > 0 && p < 1
+      if (on) {
+        const [transform, image, position] = bandFrame(p, (1 - p) * (1 - WIPE.startAt) * vh, vh, i)
+        l.band.style.transform = transform
+        l.band.style.backgroundImage = image
+        l.band.style.backgroundPosition = position
+      }
+      if (on !== l.banded) {
+        l.banded = on
+        l.band.style.visibility = on ? 'visible' : 'hidden'
+      }
+    }
     // the surface under the header: the last layer whose colour front has reached it
     const front = top + parseFloat(clip.slice(6))
     // the chrome never adopts a statement-only surface (no labels on red): it keeps the last full one
@@ -108,13 +132,19 @@ function tick() {
 /** Registers a layer element; returns an unregister. Called by <Layer>. */
 export function registerLayer(el: HTMLElement) {
   const body = el.querySelector<HTMLElement>('[data-layer-body]')!
-  const under = el.querySelector<HTMLElement>('[data-layer-under]')!
-  const rec: LayerRec = { el, body, under, top: 0, clip: '' }
+  const under = [...el.querySelectorAll<HTMLElement>(':scope > [data-layer-under]')]
+  const band = el.querySelector<HTMLElement>('[data-layer-band]')!
+  const rec: LayerRec = { el, body, under, band, top: 0, clip: '', banded: false }
   layers.push(rec)
   if (!raf) {
     raf = true
     reduce = prefersReducedMotion()
     gsap.ticker.add(tick)
+    // the torn edge's noise: rendered in a worker, then a repaint once it exists
+    if (!reduce)
+      prepareTear(getComputedStyle(body).getPropertyValue('--paper')).then(() => {
+        lastY = NaN
+      })
     ScrollTrigger.addEventListener('refresh', measure)
     window.addEventListener('resize', measure)
   }

@@ -141,6 +141,44 @@ export const WIPE = {
   frontSpeed: 2,
 } as const
 
+/**
+ * TORN EDGE on the wipe front (lib/tear.ts). Measured against the reference in STEP 0b and
+ * tuned on dev/noise.html against the same metric code, both engines:
+ * amplitude ~90 → 106-155 → 28 px across a wipe, 3-5 lobes 300-400 px apart, fine serration,
+ * islands up to ~140 px ahead of the front, mid-wipe only.
+ *
+ * Model: above the front a pixel is filled when ramp + noise ≥ 1. ONE static noise field,
+ * read twice: the ridge reads a short convex ramp, the islands a longer shallow tail of it.
+ */
+export const TEAR = {
+  /** Ramp length at the envelope's peak, px. */
+  zPeak: 250,
+  /** Envelope across the wipe: zPeak · sin(πp)^shape. 0.9 gives ~90 px entering, ~28 px at the end. */
+  shape: 0.9,
+  /** Ridge ramp curve t^k: the ridge sits on its steep part. */
+  rampK: 2.5,
+  /** The ramp is full this fraction of Z short of the front, so the edge never runs along the band's straight bottom. */
+  margin: 0.12,
+  /** Island readout: the tail reaches tail × the ridge ramp. The one constant the islands add (lead 118-136 px). */
+  tail: 1.2,
+  /** Tail height: 1 − 0.8, where the noise roll-off begins (not tuned): the tail passes only the field's top band. */
+  tailH: 0.2,
+  /** Field velocity as a multiple of the front's own (reference: +1.4 px right, 0.75 px up per scroll px against the front's 1.5). */
+  drift: [0.93, -0.5],
+  /** Noise tile (seamless both ways) and its octave weights, lattice 341 px → 5.3 px. Mid octaves carry the islands (blobs, not speckle). */
+  tile: [2048, 1024],
+  octaves: [1, 0.6, 0.5, 0.4, 0.12, 0.03, 0.01],
+  /** Top percentile mapped to the roll-off: islands are the field's highest spots. */
+  hi: 0.97,
+  /** Where each transition samples the one tile (by layer index, cycling). */
+  regions: [
+    [0, 0],
+    [731, 389],
+    [1303, 157],
+    [419, 811],
+  ],
+} as const
+
 export const SKEW = {
   /** Degrees of skewY per px/frame of scroll velocity, before the clamp. */
   perVelocity: 0.06,
