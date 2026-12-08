@@ -30,8 +30,9 @@ import { FULL_NAME, PROFILE } from '../profile'
  *
  * Entrance: each phrase is revealed by a torn curtain in its own surface's colour, the SAME field
  * as the band (lib/tear.ts, its third region), so the hero is one material. BY DAY lands, a beat
- * (HERO.beat), then BY NIGHT, revealed from the opposite edge. The band itself breathes: its tile
- * drifts ~0.4 px/s (TEAR.heroDrift), only while on screen, never under reduced motion.
+ * (HERO.beat), then BY NIGHT, revealed from the opposite edge. The band itself sways (TEAR.heroSway):
+ * the element moves, on the compositor, so the inversion in the blended chrome travels with it.
+ * Only while on screen, never under reduced motion.
  *
  *   ≥lg  head absolute at the left of the night field, BY NIGHT bottom-right, the line beside BY DAY
  *   <lg  head, then BY NIGHT, then the line; below sm each phrase stacks (BY / DAY, BY / NIGHT)
@@ -251,34 +252,34 @@ export default function HeroSection() {
     }
   }, [])
 
-  // the band breathes: its tile drifts along the wipes' diagonal, ~0.4 px/s, only while on screen.
-  // Written only when the WHOLE-pixel position changes (every ~2.5 s): backgrounds snap to the pixel
-  // grid anyway, and every write repaints the filtered band (per-frame writes dropped frames at 4× CPU)
+  // the band sways: two sines, non-harmonic periods, on the ELEMENT's transform (translate for y,
+  // transform for x, so each axis is its own animation). Web Animations on transform run on the
+  // compositor in Chromium and Firefox: no per-frame script, and the filtered band is not repainted.
+  // Each animation is one period of a sine, sampled, linear between samples (error < 0.5% of amp).
   useEffect(() => {
     if (!band || prefersReducedMotion()) return
-    if (import.meta.env.DEV && new URLSearchParams(location.search).get('drift') === '0') return // TEMPORARY: perf control
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get('sway') === '0') return // TEMPORARY: perf control
     const el = bandRef.current!
-    const [ox, oy] = band.origin
-    const t0 = gsap.ticker.time
-    let on = false
-    let last = ''
-    const tick = (time: number) => {
-      const t = time - t0
-      const pos = `0 0, ${Math.round(ox + TEAR.heroDrift[0] * t)}px ${Math.round(oy + TEAR.heroDrift[1] * t)}px`
-      if (pos === last) return
-      last = pos
-      el.style.backgroundPosition = pos
-    }
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting === on) return
-      on = e.isIntersecting
-      if (on) gsap.ticker.add(tick)
-      else gsap.ticker.remove(tick)
-    })
+    const N = 48
+    const sine = (amp: number, f: (v: number) => Keyframe) =>
+      Array.from({ length: N + 1 }, (_, i) => f(Math.round(amp * Math.sin((2 * Math.PI * i) / N) * 100) / 100))
+    const { amp, period } = TEAR.heroSway
+    const opts = (s: number): KeyframeAnimationOptions => ({ duration: s * 1000, iterations: Infinity, easing: EASE.linear.css })
+    const anims = [
+      el.animate(
+        sine(amp[0], (v) => ({ transform: `translate3d(${v}px, 0, 0) scaleY(-1)` })),
+        opts(period[0]),
+      ),
+      el.animate(
+        sine(amp[1], (v) => ({ translate: `0 ${v}px` })),
+        opts(period[1]),
+      ),
+    ]
+    const io = new IntersectionObserver(([e]) => anims.forEach((a) => (e.isIntersecting ? a.play() : a.pause())))
     io.observe(el)
     return () => {
       io.disconnect()
-      gsap.ticker.remove(tick)
+      anims.forEach((a) => a.cancel())
     }
   }, [band])
 
@@ -355,13 +356,18 @@ export default function HeroSection() {
           <div
             ref={bandRef}
             aria-hidden
-            className="pointer-events-none absolute inset-x-0"
+            className="pointer-events-none absolute"
             style={{
+              // wider than the field by the sway's reach, each side, so no edge ever shows; the tile
+              // shifts by the same so the field is the region chosen for the head
+              left: -TEAR.heroSway.amp[0],
+              right: -TEAR.heroSway.amp[0],
               top: -band.full,
               height: BAND,
               transform: 'scaleY(-1)',
               backgroundImage: band.image,
-              backgroundPosition: band.position,
+              backgroundPosition: `0 0, ${band.origin[0] + TEAR.heroSway.amp[0]}px ${band.origin[1]}px`,
+              willChange: 'transform',
               backgroundSize: `100% 100%, ${TEAR.tile[0]}px ${TEAR.tile[1]}px`,
               backgroundRepeat: 'no-repeat, repeat',
               backgroundBlendMode: 'screen, normal',

@@ -182,9 +182,11 @@ export const TEAR = {
   heroRegion: [950, 60],
   /** The hero's ramp length, px: the mid-wipe look, a little shorter so the islands stay off the type. */
   heroZ: 200,
-  /** The hero tear breathing: px per SECOND, along the wipes' own diagonal (drift, normalised), ~0.4 px/s.
-   *  Below conscious motion; off under reduced motion. */
-  heroDrift: [0.35, -0.19],
+  /** The hero tear's sway: the BAND ELEMENT oscillates (a compositor transform; the filtered band is
+   *  never repainted), two sines with NON-HARMONIC periods (16 and 23 share no factor: the path takes
+   *  368 s to repeat). [x, y]: amplitude px, period s. Peak speed ~6.6 px/s across, ~5.5 down.
+   *  Off under reduced motion. Chapter wipes never sway: they stay scroll-driven. */
+  heroSway: { amp: [24, 14], period: [23, 16] },
   /** The hero phrases' torn reveal (BY DAY, BY NIGHT): a third region, clear of the hero band's and every wipe's. */
   textRegion: [1427, 863],
 } as const
