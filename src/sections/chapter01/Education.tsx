@@ -14,6 +14,8 @@ export default function Education() {
   return (
     <section id="education" aria-labelledby="education-heading" className="py-24 md:py-36">
       <div data-skew className="page-pad mx-auto max-w-page">
+        {/* EDITORIAL, not quoted: a true summary of the two degrees below, written for the page. Not his
+            voice; don't cite it as something he said */}
         <SectionHead label="Education" headingId="education-heading" heading="Two degrees in [security]." />
 
         <div className="mt-12 grid gap-12 md:mt-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:gap-16">

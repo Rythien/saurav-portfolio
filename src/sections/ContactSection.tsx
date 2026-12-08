@@ -52,14 +52,15 @@ export default function ContactSection() {
           <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />
           Contact
         </p>
-        <h2 ref={ref} id="contact-heading" className="statement max-w-[14ch] text-display-m text-ink" data-ink-l="L">
-          Let’s make some{' '}
+        {/* VERBATIM, his words: the end of PROFILE.aboutSecondary ("… make it hit."). Centred: no optical hang */}
+        <h2 ref={ref} id="contact-heading" className="statement max-w-[14ch] text-display-m text-ink">
+          Make it{' '}
           <span className="inline-block overflow-clip align-bottom">
             <span data-accent className="accent-word inline-block text-signal">
-              noise
+              hit
             </span>
-          </span>{' '}
-          together.
+          </span>
+          .
         </h2>
         <p className="mt-8 max-w-[30rem] text-body-l text-ink-2">
           Based in {PROFILE.location}. Reach {PROFILE.firstName} on LinkedIn or Instagram.
