@@ -74,7 +74,7 @@ function Day() {
           <ContactSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text="Have you ever heard the silence spill its darkest secret? Stick around and [find out]." />
+          <RedStatement text={["Have you ever heard the silence spill its darkest secret?", "Stick around and [find out]."]} />
         </Layer>
       </main>
       {/*

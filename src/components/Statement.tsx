@@ -38,6 +38,17 @@ function accentWords(text: string): [string, string, string][] {
   })
 }
 
+/** Word indices, grouped: a multi-word accent is one group, kept on one line (never "find / out."). */
+function groups(words: [string, string, string][]): number[][] {
+  const out: number[][] = []
+  words.forEach(([pre, acc], i) => {
+    const prev = words[i - 1]
+    if (prev && acc && !pre && prev[1] && !prev[2]) out[out.length - 1].push(i)
+    else out.push([i])
+  })
+  return out
+}
+
 /**
  * A statement heading: the content voice (Archivo normal width, 800, caps), one mono accent word.
  * Reveal: each word rises out of its own mask, staggered, once, at SCROLL_FX.headingStart.
@@ -74,24 +85,33 @@ export default function Statement({ text, as: Tag = 'h2', id, className, reveal 
 
   return (
     <Tag ref={ref} id={id} className={`statement ${className ?? ''}`} {...inkL(text)}>
-      {words.map(([pre, acc, post], i) => {
-        const inner = acc ? (
-          <>
-            {pre}
-            <span className="accent-word text-signal">{acc}</span>
-            {post}
-          </>
-        ) : (
-          pre
-        )
-        return (
-          <Fragment key={i}>
-            <span className="inline-block overflow-clip pb-[0.06em] align-bottom">
-              <span data-word className="inline-block">
-                {inner}
+      {groups(words).map((g, gi, all) => {
+        const masks = g.map((i, k) => {
+          const [pre, acc, post] = words[i]
+          const inner = acc ? (
+            <>
+              {pre}
+              <span className="accent-word text-signal">{acc}</span>
+              {post}
+            </>
+          ) : (
+            pre
+          )
+          return (
+            <Fragment key={i}>
+              <span className="inline-block overflow-clip pb-[0.06em] align-bottom">
+                <span data-word className="inline-block">
+                  {inner}
+                </span>
               </span>
-            </span>
-            {i < words.length - 1 && ' '}
+              {k < g.length - 1 && ' '}
+            </Fragment>
+          )
+        })
+        return (
+          <Fragment key={gi}>
+            {g.length > 1 ? <span className="whitespace-nowrap">{masks}</span> : masks}
+            {gi < all.length - 1 && ' '}
           </Fragment>
         )
       })}
