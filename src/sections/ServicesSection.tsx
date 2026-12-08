@@ -85,7 +85,7 @@ export default function ServicesSection() {
               className="grid gap-x-8 gap-y-3 border-b border-rule py-7 pl-5 md:grid-cols-[4rem_minmax(0,1fr)_minmax(0,1.2fr)] md:items-baseline md:py-9 md:pl-8"
             >
               <span className="label text-ink">{String(i + 1).padStart(2, '0')}</span>
-              <h3 className="statement flex items-center gap-3 text-display-xs text-ink">
+              <h3 className="statement flex items-center gap-3 text-display-s text-ink">
                 <Icon aria-hidden className="h-6 w-6 shrink-0" strokeWidth={1.75} />
                 {title}
               </h3>

@@ -117,7 +117,7 @@ export default function Preloader() {
       </p>
 
       <div className="flex flex-col gap-6 md:gap-10">
-        <h1 id="gate-alias" data-gate-part className="chapter-title text-chapter-l">
+        <h1 id="gate-alias" data-gate-part className="chapter-title text-chapter">
           {PROFILE.alias}
         </h1>
         <ol data-gate-part className="grid gap-x-8 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">

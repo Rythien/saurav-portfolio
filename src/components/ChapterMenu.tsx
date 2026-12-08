@@ -84,7 +84,7 @@ export default function ChapterMenu({ open, onClose, returnFocus }: { open: bool
                   className="group relative inline-flex items-baseline gap-4 md:gap-8"
                 >
                   <span className="visual label tabular-nums text-ink">{c.n}</span>
-                  <span className="visual chapter-title text-chapter-l transition-colors duration-quick ease-state group-hover:text-signal group-focus-visible:text-signal">
+                  <span className="visual chapter-title text-chapter transition-colors duration-quick ease-state group-hover:text-signal group-focus-visible:text-signal">
                     {c.name}
                   </span>
                   {now && <span className="visual label text-ink">Now</span>}

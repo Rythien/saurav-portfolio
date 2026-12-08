@@ -71,7 +71,7 @@ export default function Header() {
             onClick={() => setOpen((o) => !o)}
             className="group relative isolate -mx-3 rounded-full px-3 py-2"
           >
-            <Magnet className="label text-ink">
+            <Magnet className="label label-flush-r text-ink">
               <SwapLabel>{open ? 'Close' : 'Menu'}</SwapLabel>
             </Magnet>
             <span aria-hidden className="hit" />

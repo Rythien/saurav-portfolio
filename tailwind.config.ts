@@ -101,16 +101,173 @@ export const surfaceVars = (t: SurfaceTokens, statementOnly = false) => ({
   '--statement-only': statementOnly ? '1' : '0',
 })
 
-/** The vertical wordmark's size: one value feeds both the type token and the gutter it needs. */
-const WORDMARK_SIZE = 'clamp(4rem, 1rem + 11svh, 9rem)'
+/**
+ * DISPLAY TYPE: four steps and the wordmark (typography pass, 2026-12-08). Each step at least
+ * ~1.35x the one below at every width from 390 to 1440 (s 22→32, m 34→64, chapter 56→150,
+ * duality 72→288, or duality-stack 64→160 where duality stacks below sm). Two registers of one
+ * family: CONDENSED (wdth 62 / 900) is the structural voice: chapters, the duality, the wordmark;
+ * NORMAL (wdth 100 / 800, .statement) is the content voice. Generated as utilities by the plugin
+ * below (text-display-s, …), each setting --track so an optical right edge can cancel it.
+ *
+ * size: [min rem, base rem, slope, unit, max rem] → clamp(min, base + slope·unit, max). Every clamp
+ * keeps a rem term so text-only zoom still grows it (WCAG 1.4.4).
+ */
+type Register = 'condensed' | 'normal'
+const DISPLAY: Record<string, { size: [number, number, number, 'vw' | 'svh', number]; leading: number; register: Register }> = {
+  'display-s': { size: [1.375, 1, 1.5, 'vw', 2], leading: 1.05, register: 'normal' },
+  'display-m': { size: [2.125, 1.25, 3.6, 'vw', 4], leading: 0.95, register: 'normal' },
+  chapter: { size: [3.5, 1.25, 9, 'vw', 9.5], leading: 0.8, register: 'condensed' },
+  // HERO DUALITY (BY DAY / BY NIGHT): one line each from sm; below sm each phrase stacks on two lines
+  // (BY / DAY) at a size set by the longest word, NIGHT. Two tokens, one step.
+  duality: { size: [4.5, 1, 14, 'vw', 18], leading: 0.8, register: 'condensed' },
+  'duality-stack': { size: [4, 0.5, 30, 'vw', 10], leading: 0.8, register: 'condensed' },
+  // the vertical wordmark is sized from viewport HEIGHT: its length runs along the screen's height
+  wordmark: { size: [4, 1, 11, 'svh', 9], leading: 0.8, register: 'condensed' },
+}
+
+/**
+ * TRACKING tightens with size. Per register, [px, em] points CHOSEN FROM SPECIMENS at real sizes
+ * (rendered at each step's clamp ends, 0 … -0.03em; not derived from a formula): condensed caps read
+ * even at 0 up to ~72px and need -0.02em from ~150px (the stems' gaps open up); normal-width caps
+ * want +0.01em at 22px (solid, they clot) and -0.02em at 64px. Linear between, flat outside.
+ */
+const TRACK: Record<Register, [[number, number], [number, number]]> = {
+  condensed: [
+    [72, 0],
+    [150, -0.02],
+  ],
+  normal: [
+    [22, 0.01],
+    [64, -0.02],
+  ],
+}
+const trackAt = (r: Register, fs: number) => {
+  const [[p0, t0], [p1, t1]] = TRACK[r]
+  return t0 + (t1 - t0) * Math.min(1, Math.max(0, (fs - p0) / (p1 - p0)))
+}
+const round = (n: number, d = 4) => Number(n.toFixed(d))
+/** A step's font-size clamp, and letter-spacing that hits trackAt() at both ends of it: a·em + k·unit
+ *  solved through the two end sizes (font size is linear in the viewport unit), clamped between them. */
+function displayStep({ size: [min, base, slope, unit, max], leading, register }: (typeof DISPLAY)[string]) {
+  const fs = [min * 16, max * 16]
+  const vp = fs.map((f) => ((f - base * 16) * 100) / slope) // viewport (px) where each end is reached
+  const t = fs.map((f) => trackAt(register, f))
+  // a·fs + k·vp/100 = t·fs at both ends; per em: a + k·q = t, with q = vp / 100 / fs
+  const q = vp.map((v, i) => v / 100 / fs[i])
+  const k = (t[1] - t[0]) / (q[1] - q[0])
+  const a = t[0] - k * q[0]
+  const lo = Math.min(...t)
+  const hi = Math.max(...t)
+  const track = lo === hi ? `${lo}em` : `clamp(${round(lo)}em, calc(${round(a)}em + ${round(k)}${unit}), ${round(hi)}em)`
+  return {
+    fontSize: `clamp(${min}rem, ${base}rem + ${slope}${unit}, ${max}rem)`,
+    lineHeight: String(leading),
+    '--track': track,
+    letterSpacing: 'var(--track)',
+  }
+}
+
+/**
+ * OPTICAL MARGINS. MEASURED, do not round or tidy: the side bearings of Archivo's capitals and
+ * figures, [left, right] in em, at the two registers exactly as set (condensed = wdth 62 / wght 900;
+ * normal = wdth 100 / wght 800), no tracking. Measured 2026-12-08 from the real Google Fonts variable
+ * file rendered in the DOM (Edge) at 800px: ink edge vs the glyph's box, pixel-scanned. Canvas
+ * TextMetrics was tried first and rejected: Chromium quantises actualBoundingBoxLeft to 1/64em and was
+ * off by up to 0.014em (T, a symmetric glyph, read 0.016 / 0.006; pixels read 0.015 / 0.015).
+ * A display element names its first / last glyph (data-ink-l / data-ink-r, lib/ink.ts); the plugin
+ * hangs it by that bearing, the right edge also cancelling the trailing tracking (--track).
+ */
+const INK: Record<Register, Record<string, [number, number]>> = {
+  condensed: {
+    '0': [0.026, 0.026],
+    '1': [0.021, 0.005],
+    '2': [0.025, 0.022],
+    '3': [0.018, 0.024],
+    '4': [0.01, 0.01],
+    '5': [0.021, 0.022],
+    '6': [0.026, 0.024],
+    '7': [0.005, 0.005],
+    '8': [0.016, 0.016],
+    '9': [0.022, 0.028],
+    A: [0, 0],
+    B: [0.04, 0.009],
+    C: [0.03, 0.024],
+    D: [0.04, 0.03],
+    E: [0.04, 0.022],
+    F: [0.04, 0.004],
+    G: [0.03, 0.034],
+    H: [0.04, 0.039],
+    I: [0.04, 0.041],
+    J: [0.005, 0.029],
+    K: [0.04, -0.005],
+    L: [0.04, 0.009],
+    M: [0.04, 0.04],
+    N: [0.04, 0.039],
+    O: [0.03, 0.03],
+    P: [0.04, 0.005],
+    Q: [0.03, 0.024],
+    R: [0.04, 0.003],
+    S: [0.025, 0.015],
+    T: [0.015, 0.015],
+    U: [0.035, 0.034],
+    V: [0, 0],
+    W: [0.003, 0.003],
+    X: [-0.007, -0.007],
+    Y: [-0.014, -0.01],
+    Z: [0.015, 0.015],
+  },
+  normal: {
+    '0': [0.045, 0.045],
+    '1': [0.101, 0.04],
+    '2': [0.05, 0.046],
+    '3': [0.043, 0.044],
+    '4': [0.026, 0.029],
+    '5': [0.043, 0.045],
+    '6': [0.046, 0.037],
+    '7': [0.045, 0.041],
+    '8': [0.043, 0.041],
+    '9': [0.039, 0.045],
+    A: [0.007, 0.007],
+    B: [0.075, 0.041],
+    C: [0.045, 0.043],
+    D: [0.075, 0.045],
+    E: [0.076, 0.048],
+    F: [0.075, 0.038],
+    G: [0.049, 0.066],
+    H: [0.075, 0.074],
+    I: [0.075, 0.075],
+    J: [0.029, 0.074],
+    K: [0.075, 0.018],
+    L: [0.075, 0.019],
+    M: [0.075, 0.075],
+    N: [0.075, 0.074],
+    O: [0.045, 0.045],
+    P: [0.075, 0.023],
+    Q: [0.045, 0.045],
+    R: [0.075, 0.025],
+    S: [0.044, 0.04],
+    T: [0.024, 0.026],
+    U: [0.072, 0.073],
+    V: [0.015, 0.014],
+    W: [0.007, 0.006],
+    X: [0.007, 0.005],
+    Y: [0.009, 0.009],
+    Z: [0.026, 0.033],
+  },
+}
+/** The vertical wordmark's size: one value feeds both the type step and the gutter it needs. */
+const WORDMARK_SIZE = displayStep(DISPLAY.wordmark).fontSize
+
+/** The label's tracking: also how far a right-aligned label hangs inside its edge (label-flush-r). */
+const LABEL_TRACK = '0.04em'
 
 const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
 
 /**
  * DAY palette: cool off-white, near-black ink, one signal accent (amp-glow red-orange).
- * Type: two faces. Archivo (variable width axis, used wide + bold for statements,
- * normal width for body) and JetBrains Mono (labels, numbers, and the single accent
- * word per statement). Minimum size anywhere is 14px.
+ * Type: two faces. Archivo (variable width axis: condensed 900 for structure, normal 800 for
+ * statements, normal for body; see DISPLAY) and JetBrains Mono (labels, numbers, and the single
+ * accent word per statement). Minimum size anywhere is 14px.
  */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -135,38 +292,17 @@ export default {
       },
       fontSize: {
         // Mono labels & numbers. Floor of the whole scale: 14px / 500.
-        label: ['0.875rem', { lineHeight: '1.3', letterSpacing: '0.04em', fontWeight: '500' }],
+        label: ['0.875rem', { lineHeight: '1.3', letterSpacing: LABEL_TRACK, fontWeight: '500' }],
         // Body
         body: ['1rem', { lineHeight: '1.6' }],
         'body-l': ['clamp(1.0625rem, 0.96rem + 0.42vw, 1.3125rem)', { lineHeight: '1.5' }],
-        // Statements (wide, bold, caps, tight)
-        'display-xs': ['clamp(1.25rem, 0.9rem + 1.2vw, 2rem)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
-        'display-s': ['clamp(1.75rem, 1.1rem + 2.4vw, 3.25rem)', { lineHeight: '0.98', letterSpacing: '-0.03em' }],
-        'display-m': ['clamp(2rem, 0.75rem + 4.2vw, 4.5rem)', { lineHeight: '0.95', letterSpacing: '-0.035em' }],
-        // Hero statement at ≥lg: sized to its column (container query) so it is always exactly two lines.
-        // 6.75cqi = 100 / 14.5em (measured width of the longer line) with ~2% spare.
-        // Clamped between rem bounds so text-only zoom grows it (WCAG 1.4.4): at default text size the
-        // cqi term always wins (2.25rem = 36px sits under the 36.9px it produces at 1024), so the two-line
-        // fit holds; at 200% text-only zoom the floor (72px) wins and the statement wraps to more lines.
-        'display-fit': ['clamp(2.25rem, 6.75cqi, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
-        // CHAPTER REGISTER (typography skill): Archivo condensed (wdth 62) at 900. Past the old 6.5rem
-        // ceiling, viewport-scaled, but every clamp() keeps a rem term so text still grows with zoom (WCAG 1.4.4).
-        'chapter-xl': ['clamp(3.5rem, 1.25rem + 10.5vw, 13rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
-        'chapter-l': ['clamp(3rem, 1rem + 9vw, 10rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
-        // the vertical wordmark is sized from viewport HEIGHT: its length runs along the screen's height
-        wordmark: [WORDMARK_SIZE, { lineHeight: '0.8', letterSpacing: '-0.01em' }],
-        // HERO DUALITY (BY DAY / BY NIGHT): the chapter register, past chapter-xl. One line each from sm;
-        // below sm each phrase stacks on two lines (BY / DAY) at a size set by the longest word, NIGHT.
-        duality: ['clamp(4.5rem, 1rem + 14vw, 18rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
-        'duality-stack': ['clamp(4rem, 0.5rem + 30vw, 10rem)', { lineHeight: '0.8', letterSpacing: '-0.01em' }],
-        'display-l': ['clamp(2.25rem, 0.6rem + 5.4vw, 6.5rem)', { lineHeight: '0.92', letterSpacing: '-0.04em' }],
+        // Display steps are not here: DISPLAY above, generated as utilities by the plugin.
       },
       opacity: {
         dim: String(SCROLL_FX.dimTo), // services rows not under the pointer
       },
       letterSpacing: {
-        tightest: '-0.04em',
-        label: '0.04em',
+        label: LABEL_TRACK,
         /** The masthead name (Header): mono, spaced well past a label so it reads as a name, not a tag. */
         masthead: '0.24em',
       },
@@ -199,25 +335,55 @@ export default {
       addBase({ ':root, [data-surface="paper"]': surfaceVars(BASE_SURFACE) })
       // one rule per rotation surface; [data-surface] on a Layer (or <html>, for the chrome)
       // the right gutter layer bodies keep clear for the wordmark (shown ≥ xl only)
-      addBase({ ':root': { '--gutter-r': '0px' }, '@media (min-width: 1280px)': { ':root': { '--gutter-r': `calc(${WORDMARK_SIZE} * 0.8 + 2.5rem)` } } })
-      // no mono labels on a statement-only surface: the per-layer chrome label disappears there
-      addBase(Object.fromEntries(Object.entries(ROLES).filter(([, r]) => r === 'statement').map(([n]) => [`[data-surface="${n}"] [data-chrome-label]`, { display: 'none !important' }])))
-      addBase(Object.fromEntries(Object.entries(SURFACES).map(([n, s]) => [`[data-surface="${n}"]`, surfaceVars(s, ROLES[n] === 'statement')])))
-      addUtilities({
-        '.stretch-wide': { 'font-stretch': '125%' },
-        '.stretch-normal': { 'font-stretch': '100%' },
+      addBase({
+        ':root': { '--gutter-r': '0px' },
+        '@media (min-width: 1280px)': { ':root': { '--gutter-r': `calc(${WORDMARK_SIZE} * 0.8 + 2.5rem)` } },
       })
+      // no mono labels on a statement-only surface: the per-layer chrome label disappears there
+      addBase(
+        Object.fromEntries(
+          Object.entries(ROLES)
+            .filter(([, r]) => r === 'statement')
+            .map(([n]) => [`[data-surface="${n}"] [data-chrome-label]`, { display: 'none !important' }]),
+        ),
+      )
+      addBase(
+        Object.fromEntries(Object.entries(SURFACES).map(([n, s]) => [`[data-surface="${n}"]`, surfaceVars(s, ROLES[n] === 'statement')])),
+      )
+      // the display steps (text-display-s … text-wordmark): utilities, so sm:/lg: variants work
+      addUtilities(Object.fromEntries(Object.entries(DISPLAY).map(([name, step]) => [`.text-${name}`, displayStep(step)])))
+      // optical margins: a display hangs into the margin by its first / last glyph's measured bearing
+      addUtilities({
+        '[data-ink-l]': { marginLeft: 'calc(var(--ink-l, 0) * -1em)' },
+        '[data-ink-r]': { marginRight: 'calc(var(--ink-r, 0) * -1em - var(--track, 0em))' },
+        // a right-aligned mono label: its tracking trails the last character, so it sits one unit inside
+        '.label-flush-r': { marginRight: `-${LABEL_TRACK}` },
+      })
+      const REGISTER_CLASS: Record<Register, string> = { condensed: '.chapter-title', normal: '.statement' }
+      for (const [reg, glyphs] of Object.entries(INK) as [Register, Record<string, [number, number]>][]) {
+        const c = REGISTER_CLASS[reg]
+        addBase(
+          Object.fromEntries(
+            Object.entries(glyphs).flatMap(([g, [l, r]]) => [
+              [`${c}[data-ink-l="${g}"], ${c} [data-ink-l="${g}"]`, { '--ink-l': String(l) }],
+              [`${c}[data-ink-r="${g}"], ${c} [data-ink-r="${g}"]`, { '--ink-r': String(r) }],
+            ]),
+          ),
+        )
+      }
       addComponents({
-        // A statement: wide grotesk, caps, tight. Size comes from a display-* token.
+        // A statement: the CONTENT voice. Archivo at normal width (wdth 100) / 800, caps. Was wdth 125: at
+        // the far end of the axis from the chapter register it read as a second typeface (specimens,
+        // typography pass 2026-12-08). Size and tracking come from text-display-s / -m.
         '.statement': {
           overflowWrap: 'anywhere',
           hyphens: 'auto',
           fontFamily: 'Archivo, system-ui, sans-serif',
           fontWeight: '800',
-          fontStretch: '125%',
+          fontStretch: '100%',
           textTransform: 'uppercase',
         },
-        // Chapter titles and the alias: the condensed end of the same Archivo axis A1/A2 use wide.
+        // Chapter titles, the duality and the alias: the STRUCTURAL voice, the condensed end of the axis.
         // Display words may break (hyphenated where the browser can) rather than overflow: at 200% text-only
         // ('anywhere', not 'break-word': statement words sit in inline-block masks, and only 'anywhere'
         // lets those shrink below the word's width)
@@ -244,7 +410,7 @@ export default {
           fontSize: '0.875rem',
           fontWeight: '500',
           lineHeight: '1.3',
-          letterSpacing: '0.04em',
+          letterSpacing: LABEL_TRACK,
           textTransform: 'uppercase',
         },
       })

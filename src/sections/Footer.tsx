@@ -30,7 +30,7 @@ export default function Footer() {
         label={ITEMS.join(', ')}
         items={ITEMS}
         speed={velocitySpeed}
-        className="statement border-b border-rule py-5 text-display-s text-ink"
+        className="statement border-b border-rule py-5 text-display-m text-ink"
       />
       <div className="page-pad mx-auto flex max-w-page flex-col items-start justify-between gap-4 py-8 sm:flex-row sm:items-center">
         <span className="label text-ink">

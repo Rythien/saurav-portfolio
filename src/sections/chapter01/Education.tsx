@@ -1,4 +1,5 @@
 import { SectionHead } from '../../components/Statement'
+import { inkL } from '../../lib/ink'
 import { PROFILE } from '../../profile'
 
 /**
@@ -19,7 +20,9 @@ export default function Education() {
           <ol className="flex min-w-0 flex-col">
             {degrees.map((d) => (
               <li key={d.degree} className="border-t border-rule py-8 first:border-t-0 first:pt-0 md:py-10">
-                <h3 className="statement text-display-xs text-ink">{d.degree}</h3>
+                <h3 className="statement text-display-s text-ink" {...inkL(d.degree)}>
+                  {d.degree}
+                </h3>
                 <p className="mt-3 text-body-l text-ink-2">{d.school}</p>
               </li>
             ))}

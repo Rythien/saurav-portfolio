@@ -2,6 +2,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Fragment, useLayoutEffect, useRef, type ElementType } from 'react'
 import { DUR, EASE, SCROLL_FX, STAGGER, prefersReducedMotion } from '../lib/motion'
+import { inkL } from '../lib/ink'
 
 type StatementProps = {
   /** Text with exactly one [accent] word, e.g. "Featured [projects]." */
@@ -14,7 +15,7 @@ type StatementProps = {
 }
 
 /**
- * A statement heading: wide grotesk caps, one mono accent word.
+ * A statement heading: the content voice (Archivo normal width, 800, caps), one mono accent word.
  * Reveal: each word rises out of its own mask, staggered, once, at SCROLL_FX.headingStart.
  * Reduced motion: a plain fade.
  */
@@ -48,7 +49,7 @@ export default function Statement({ text, as: Tag = 'h2', id, className, reveal 
   }, [reveal, text])
 
   return (
-    <Tag ref={ref} id={id} className={`statement ${className ?? ''}`}>
+    <Tag ref={ref} id={id} className={`statement ${className ?? ''}`} {...inkL(text)}>
       {words.map((w, i) => {
         const m = w.match(/^(.*)\[(.+)\](.*)$/)
         const inner = m ? (

@@ -45,7 +45,7 @@ export default function AboutSection() {
                 {PROFILE.stats.map((s) => (
                   <div key={s.label} className="min-w-0">
                     <dt className="sr-only">{s.label}</dt>
-                    <dd className="font-mono text-display-s font-medium tabular-nums text-ink">{s.value}</dd>
+                    <dd className="font-mono text-display-m font-medium tabular-nums text-ink">{s.value}</dd>
                     <dd className="label mt-2 normal-case text-ink-2">{s.label}</dd>
                   </div>
                 ))}

@@ -52,7 +52,7 @@ export default function ContactSection() {
           <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />
           Contact
         </p>
-        <h2 ref={ref} id="contact-heading" className="statement max-w-[14ch] text-display-l text-ink">
+        <h2 ref={ref} id="contact-heading" className="statement max-w-[14ch] text-display-m text-ink" data-ink-l="L">
           Let’s make some{' '}
           <span className="inline-block overflow-clip align-bottom">
             <span data-accent className="accent-word inline-block text-signal">

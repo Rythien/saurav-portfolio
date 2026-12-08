@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { inkL } from '../lib/ink'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLayoutEffect, useRef, useState } from 'react'
 import LiveProjectButton from '../components/LiveProjectButton'
@@ -23,7 +24,9 @@ function ProjectCard({ project, total }: { project: Project; total: number }) {
           <span className="rounded-full border border-ink/25 px-2.5 py-0.5">{project.category}</span>
           {project.year && <span className="tabular-nums">{project.year}</span>}
         </div>
-        <h3 className="statement mt-3 text-display-s leading-[0.98] text-ink md:mt-6">{title}</h3>
+        <h3 className="statement mt-3 text-display-m leading-[0.98] text-ink md:mt-6" {...inkL(title)}>
+          {title}
+        </h3>
         <p className="mt-3 text-body text-ink-2 md:mt-5">{project.description}</p>
         <ul className="mt-5 hidden flex-wrap gap-2 md:flex">
           {project.tags.map((t) => (

@@ -8,6 +8,7 @@ import { whenIntroLifted } from '../lib/intro'
 import { DUR, EASE, HERO, TEAR, prefersReducedMotion } from '../lib/motion'
 import { BAND, curtain, curtainTile, filterFor, prepareTear, staticBand } from '../lib/tear'
 import { HEAD_GROUND_FILTER } from '../components/headFrame'
+import { inkL, inkR } from '../lib/ink'
 import { FULL_NAME, PROFILE } from '../profile'
 
 /**
@@ -328,7 +329,7 @@ export default function HeroSection() {
           ref={day}
           className="page-pad mx-auto w-full max-w-page pb-8 pt-3 md:pt-6 lg:flex lg:items-end lg:justify-between lg:gap-12 lg:pb-10"
         >
-          <p aria-hidden data-phrase className="chapter-title relative text-duality-stack text-ink sm:text-duality">
+          <p aria-hidden data-phrase className="chapter-title relative text-duality-stack text-ink sm:text-duality" {...inkL('By day')}>
             {words('By', 'day')}
             {veil}
           </p>
@@ -390,7 +391,12 @@ export default function HeroSection() {
 
         <div className="page-pad relative z-[2] mx-auto mt-auto w-full max-w-page pb-8 pt-6 lg:pb-10">
           <div className="relative">
-            <p aria-hidden data-phrase className="chapter-title relative text-right text-duality-stack text-ink sm:text-duality">
+            <p
+              aria-hidden
+              data-phrase
+              className="chapter-title relative text-right text-duality-stack text-ink sm:text-duality"
+              {...inkR('By night')}
+            >
               {words('By', 'night')}
               {veil}
             </p>
