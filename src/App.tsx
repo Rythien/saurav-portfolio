@@ -40,14 +40,17 @@ function Day() {
           <Education />
         </Layer>
         {/*
-          Chapters 02-04: PAPER IS THE REST STATE. Each chapter opens on paper (its head, then its
-          content) and closes on ONE red statement, verbatim from profile.ts; the next chapter wipes
-          back to paper. No paper → red → blue triple: blue stays chapter 01's detail surface.
+          Chapters 02-04: PAPER IS THE REST STATE, punctuated by TWO colours. Each chapter opens on
+          paper (its head, then its prose); blue carries its detail (02's disciplines, 03's pinned
+          work); ONE red statement, verbatim from profile.ts, closes it; the next chapter wipes back
+          to paper. Chapter 04 has no blue detail: it closes into night instead.
         */}
         {/* CHAPTER 02 · BY DAY: the role, the about text, the toolkit. Closes on subRole's first clause */}
         <Layer as="div" surface="paper">
           <ChapterHead index={1} id="by-day" />
           <AboutSection />
+        </Layer>
+        <Layer as="div" surface="blue">
           <ServicesSection />
         </Layer>
         <Layer as="div" surface="red">
@@ -57,6 +60,8 @@ function Day() {
         <Layer as="div" surface="paper">
           <ChapterHead index={2} id="by-night" />
           <PhotoBand />
+        </Layer>
+        <Layer as="div" surface="blue">
           <ProjectsSection />
         </Layer>
         <Layer as="div" surface="red">

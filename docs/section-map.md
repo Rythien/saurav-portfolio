@@ -1,6 +1,6 @@
 # Section → colour map
 
-The rotation (paper → red → blue, then night for chapter 04) is in `docs/rotation.md`. This file decides **which section lands on which colour**. The rule that drives it: **red is statement-only**. A red section holds display type and nothing else: no body copy, no mono labels, no small numbers, no cards, no buttons. Chapter 01 runs **paper → red → blue**. From chapter 02 **paper is the rest state**: a chapter opens on paper (head, then prose) and closes on one red statement, and the next chapter wipes back to paper. Prose only ever lands on paper, blue or night.
+The rotation (paper → red → blue, then night for chapter 04) is in `docs/rotation.md`. This file decides **which section lands on which colour**. The rule that drives it: **red is statement-only**. A red section holds display type and nothing else: no body copy, no mono labels, no small numbers, no cards, no buttons. Chapter 01 runs **paper → red → blue**. From chapter 02 **paper is the rest state, punctuated by two colours**: a chapter opens on paper (head, then prose), blue carries its detail, one red statement closes it, and the next chapter wipes back to paper (paper → blue → red, twice, then paper → red → night). Prose only ever lands on paper, blue or night.
 
 `scripts/check-contrast-dom.cjs` (part of `npm run check`) fails the build if anything on the rendered page breaks this, whatever the map says.
 
@@ -10,10 +10,12 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 | 01 | | Chapter title | **red** | `GROUNDWORK` (condensed title) + one statement line | **no** |
 | 01 | | Education | blue | Master of IT (Cyber Security), Kaplan Business School; Bachelor of Information Security & Networking, AIHE; graduation photo | yes |
 | 02 | BY DAY | Opener | paper | `02 BY DAY` (#by-day, the menu anchor) | no |
-| 02 | | Role, toolkit | paper | about text, stats, the skills array, services rows | yes |
+| 02 | | Role | paper | about text, stats | yes |
+| 02 | | Disciplines | blue | the skills array, services rows | yes |
 | 02 | | Statement | **red** | "Securing [networks]." (subRole, first clause, without "by day": the title supplies the when): closes the chapter | **no** |
 | 03 | BY NIGHT | Opener | paper | `03 BY NIGHT` (#by-night, the menu anchor) | no |
-| 03 | | Guitar, work | paper | the photo band (his photos); the pinned projects track: cafe websites, Golden Temple House, cards on paper's `panel` #F8F9FB (18.69:1) | yes |
+| 03 | | Guitar | paper | the photo band (his photos) | yes |
+| 03 | | Work | blue | the pinned projects track: cafe websites, Golden Temple House, cards with prose on `panel` #18295E (12.12:1) | yes |
 | 03 | | Statement | **red** | "Building cafe websites and playing [guitar]." (subRole, second clause, without "by night"): closes the chapter | **no** |
 | 04 | AFTER HOURS | Opener | paper | `04 AFTER HOURS` (#after-hours, the menu anchor) | no |
 | 04 | | Handoff | paper | contact, "Make it hit." (LinkedIn fallback) | yes |
@@ -22,7 +24,7 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 
 ## Decision: no darker red
 
-Chapter 03's projects and cafe-website cards carry real prose, so they stay on **paper** (the rest state), never on red. With every red section a statement, no body text ever sits on red, so the darker body-capable red (relative luminance ≤ 0.154) is **not built**. If a future section needs prose on red, it moves to blue. Otherwise the darker red gets built then, and the check fails until it is.
+Chapter 03's projects and cafe-website cards carry real prose, so they go on **blue** (the surface that also carries the most prose site-wide), never on red. With every red section a statement, no body text ever sits on red, so the darker body-capable red (relative luminance ≤ 0.154) is **not built**. If a future section needs prose on red, it moves to blue. Otherwise the darker red gets built then, and the check fails until it is.
 
 ## The fixed chrome
 
