@@ -35,7 +35,7 @@ export const noiseUrl = () => state.url
  * per stop count, and the warm-up must use this same builder (an unwarmed one cost a 60 ms
  * frame on the first wipe in Edge).
  */
-export function rampFor(Z: number) {
+export function rampFor(Z: number, dir: 'to bottom' | 'to right' = 'to bottom') {
   const zEff = Z * (1 - TEAR.margin)
   const full = BAND - 2 - TEAR.margin * Z
   const reach = Math.max(1, TEAR.tail) * zEff
@@ -44,7 +44,7 @@ export function rampFor(Z: number) {
   const stops = Array.from({ length: 12 }, (_, i) => reach * Math.pow((11 - i) / 11, 1.6)).map(
     (d) => `rgb(0 ${(255 * R(d)).toFixed(1)} 0) ${(full - d).toFixed(1)}px`,
   )
-  return `linear-gradient(to bottom, ${stops.join(', ')})`
+  return `linear-gradient(${dir}, ${stops.join(', ')})`
 }
 
 const mod = (a: number, m: number) => ((a % m) + m) % m
@@ -75,12 +75,30 @@ export function bandFrame(p: number, inset: number, vh: number, index: number): 
  */
 export function staticBand(Z: number, region: readonly [number, number]) {
   if (!state.url) return null
+  const origin = [mod(-region[0], TILE_W) - TILE_W, mod(-region[1], TILE_H) - TILE_H] as const
   return {
     image: `${rampFor(Z)}, url(${state.url})`,
-    position: `0 0, ${mod(-region[0], TILE_W) - TILE_W}px ${mod(-region[1], TILE_H) - TILE_H}px`,
+    position: `0 0, ${origin[0]}px ${origin[1]}px`,
+    origin,
     full: 2 + TEAR.margin * Z,
   }
 }
+
+/**
+ * A torn CURTAIN for revealing type (the hero phrases): the same field and filter, the ramp
+ * turned horizontal. In the curtain's own x it is clear up to the torn zone, then solid from
+ * `full` onward, so it covers whatever lies past its front. Moving it +s along its x (mirror it
+ * with scaleX(−1) to reveal right-to-left) uncovers the type; pass the same s to `curtainTile`
+ * so the field stays put on the page while the front travels through it.
+ */
+export function curtain(Z: number) {
+  if (!state.url) return null
+  return { image: `${rampFor(Z, 'to right')}, url(${state.url})`, full: BAND - 2 - TEAR.margin * Z }
+}
+
+/** The curtain's tile position after travelling s px, for a field anchored at (ax, ay) in the tile. */
+export const curtainTile = (ax: number, ay: number, s: number) =>
+  `0 0, ${(mod(ax - s, TILE_W) - TILE_W).toFixed(1)}px ${(mod(ay, TILE_H) - TILE_H).toFixed(1)}px`
 
 /** `url(#…)` of the filter that paints the torn zone in the given surface colour (RGB channels, "r g b"). */
 export function filterFor(channels: string) {

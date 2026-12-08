@@ -167,6 +167,8 @@ export default {
       letterSpacing: {
         tightest: '-0.04em',
         label: '0.04em',
+        /** The masthead name (Header): mono, spaced well past a label so it reads as a name, not a tag. */
+        masthead: '0.24em',
       },
       transitionDuration: {
         quick: s(DUR.quick),

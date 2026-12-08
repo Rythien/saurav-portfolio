@@ -182,6 +182,23 @@ export const TEAR = {
   heroRegion: [950, 60],
   /** The hero's ramp length, px: the mid-wipe look, a little shorter so the islands stay off the type. */
   heroZ: 200,
+  /** The hero tear breathing: px per SECOND, along the wipes' own diagonal (drift, normalised), ~0.4 px/s.
+   *  Below conscious motion; off under reduced motion. */
+  heroDrift: [0.35, -0.19],
+  /** The hero phrases' torn reveal (BY DAY, BY NIGHT): a third region, clear of the hero band's and every wipe's. */
+  textRegion: [1427, 863],
+} as const
+
+/**
+ * HERO CHOREOGRAPHY (sections/HeroSection.tsx). The sentence is "by day … by night": BY DAY
+ * lands, a beat, then BY NIGHT. The reveal runs on EASE.state so a phrase lands at its end,
+ * and the beat is measured from there.
+ */
+export const HERO = {
+  /** The pause between BY DAY landing and BY NIGHT starting, seconds. */
+  beat: 0.35,
+  /** One phrase's torn reveal, seconds. */
+  reveal: DUR.grand,
 } as const
 
 export const SKEW = {

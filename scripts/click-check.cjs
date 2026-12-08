@@ -137,6 +137,14 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
           if (!popup) failures.push(`${where}: no new tab opened`)
           else if (url !== t.href && url !== new URL(t.href).href) failures.push(`${where}: opened ${url}`)
           if (popup) await popup.close()
+        } else if (t.expect === 'night') {
+          // PLAY: the press swaps the page for the NIGHT game (App.tsx, /#night); Back returns to DAY
+          await page.waitForTimeout(SETTLE_MS)
+          const inNight = await page.evaluate(() => ({ hash: location.hash, day: !!document.getElementById('home') }))
+          if (inNight.hash !== '#night' || inNight.day) failures.push(`${where}: NIGHT did not open (hash "${inNight.hash}", day still mounted: ${inNight.day})`)
+          await page.goBack()
+          await page.waitForFunction(() => !!document.getElementById('home'), null, { timeout: 5000 }).catch(() => failures.push(`${where}: Back did not return to DAY`))
+          await page.waitForTimeout(SETTLE_MS)
         } else if (t.href && t.href.startsWith('#')) {
           await page.waitForTimeout(SETTLE_MS)
           const r = await page.evaluate((hash) => {

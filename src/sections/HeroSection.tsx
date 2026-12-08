@@ -1,12 +1,13 @@
 import { gsap } from 'gsap'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import GeminiHead from '../components/GeminiHead'
 import LayerChrome from '../components/LayerChrome'
+import { PressLink } from '../components/Pressable'
 import { whenIntroLifted } from '../lib/intro'
-import { DUR, EASE, STAGGER, TEAR, prefersReducedMotion } from '../lib/motion'
-import { BAND, filterFor, prepareTear, staticBand } from '../lib/tear'
+import { DUR, EASE, HERO, TEAR, prefersReducedMotion } from '../lib/motion'
+import { BAND, curtain, curtainTile, filterFor, prepareTear, staticBand } from '../lib/tear'
 import { HEAD_GROUND_FILTER } from '../components/headFrame'
-import { PROFILE } from '../profile'
+import { FULL_NAME, PROFILE } from '../profile'
 
 /**
  * Hero: the duality, stated. His own structure (networks by day; cafe sites and riffs after
@@ -27,42 +28,213 @@ import { PROFILE } from '../profile'
  * Copy: heroSupport, verbatim. Reduced motion: the tear is static anyway; only the intro becomes
  * a fade (the head's own idle handles itself).
  *
+ * Entrance: each phrase is revealed by a torn curtain in its own surface's colour, the SAME field
+ * as the band (lib/tear.ts, its third region), so the hero is one material. BY DAY lands, a beat
+ * (HERO.beat), then BY NIGHT, revealed from the opposite edge. The band itself breathes: its tile
+ * drifts ~0.4 px/s (TEAR.heroDrift), only while on screen, never under reduced motion.
+ *
  *   ≥lg  head absolute at the left of the night field, BY NIGHT bottom-right, the line beside BY DAY
  *   <lg  head, then BY NIGHT, then the line; below sm each phrase stacks (BY / DAY, BY / NIGHT)
  */
 
+/** The night side's practice, verbatim from PROFILE.skills (selected, not written). */
+const NIGHT_PRACTICE = PROFILE.skills.filter((k) => k === 'Cafe Websites' || k === 'Guitar').join(' · ')
+
+/**
+ * A mono fact column behind a hairline: beside its phrase from lg, under it below (the hairline
+ * turns from vertical to horizontal). Mono label size only: each region keeps two sizes.
+ */
+function Facts({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div data-rise className={`flex flex-col gap-4 lg:flex-row lg:gap-6 ${className ?? ''}`}>
+      <span aria-hidden className="h-px w-full shrink-0 bg-rule lg:h-auto lg:w-px lg:self-stretch" />
+      <div className="label flex min-w-0 flex-col gap-2 text-ink">{children}</div>
+    </div>
+  )
+}
+
 type Band = NonNullable<ReturnType<typeof staticBand>> & { filter: string }
+
+/**
+ * Builds the torn reveal of one phrase ([data-phrase]) and returns its tween and, in seconds into
+ * it, when its RIDGE (the torn edge's median) first reaches the text and when it clears the last
+ * letter: what the eye reads as "starts" and "lands". Null without the noise. Its curtain ([data-curtain]) covers the phrase's text and travels off it, clipped to the
+ * text box ([data-curtain-clip]): its solid part runs on past the phrase, and on night that would
+ * sweep a dark block across the head. Right-aligned
+ * phrases are revealed from the right (the curtain mirrored). The field is anchored in the section,
+ * so each phrase reads its own part of the region and the front moves through a still field.
+ */
+function tornReveal(p: HTMLElement, section: HTMLElement) {
+  const c = curtain(TEAR.heroZ)
+  const el = p.querySelector<HTMLElement>('[data-curtain]')
+  const clip = p.querySelector<HTMLElement>('[data-curtain-clip]')
+  const mask = p.querySelector<HTMLElement>('.line-mask')
+  if (!c || !el || !clip || !mask) return null
+  const cs = getComputedStyle(p)
+  const rtl = cs.textAlign === 'right'
+  // glyph extents across (the text nodes' own boxes: the line's spans are full-width blocks below
+  // sm), the (untransformed) mask down: the line may be mid-rise
+  const walker = document.createTreeWalker(mask, NodeFilter.SHOW_TEXT)
+  let x0 = Infinity
+  let x1 = -Infinity
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent?.trim()) continue
+    const range = document.createRange()
+    range.selectNodeContents(n)
+    const b = range.getBoundingClientRect()
+    x0 = Math.min(x0, b.left)
+    x1 = Math.max(x1, b.right)
+  }
+  if (!(x1 > x0)) return null
+  const t = { left: x0, right: x1, width: x1 - x0 }
+  const m = mask.getBoundingClientRect()
+  const pr = p.getBoundingClientRect()
+  const sr = section.getBoundingClientRect()
+  const bleed = 0.15 * parseFloat(cs.fontSize)
+  const len = t.width + BAND
+  const top = m.top - bleed
+  const [rx, ry] = TEAR.textRegion
+  const ax = -(rx + (rtl ? sr.right - (t.right + c.full) : t.left - c.full - sr.left))
+  const ay = -(ry + (top - sr.top))
+  Object.assign(clip.style, {
+    left: `${t.left - bleed - pr.left}px`,
+    top: `${top - pr.top}px`,
+    width: `${t.width + 2 * bleed}px`,
+    height: `${m.height + 2 * bleed}px`,
+  })
+  Object.assign(el.style, {
+    left: `${(rtl ? t.right + c.full - len : t.left - c.full) - (t.left - bleed)}px`,
+    width: `${len}px`,
+    backgroundImage: c.image,
+    backgroundSize: `100% 100%, ${TEAR.tile[0]}px ${TEAR.tile[1]}px`,
+    backgroundRepeat: 'no-repeat, repeat',
+    backgroundBlendMode: 'screen, normal',
+    filter: filterFor(cs.getPropertyValue('--paper')),
+  })
+  const at = { s: 0 }
+  const paint = () => {
+    el.style.transform = rtl ? `translate3d(${-at.s}px, 0, 0) scaleX(-1)` : `translate3d(${at.s}px, 0, 0)`
+    el.style.backgroundPosition = curtainTile(ax, ay, at.s)
+  }
+  paint()
+  const travel = t.width + c.full
+  const tween = gsap.to(at, {
+    s: travel,
+    duration: HERO.reveal,
+    ease: EASE.state.gsap, // a phrase LANDS at the end, so the beat after it is a real beat
+    // shown with its phrase, not before: visibility is inherited, so a visible curtain would show
+    // through its still-hidden phrase
+    onStart: () => {
+      clip.style.visibility = 'visible'
+    },
+    onUpdate: paint,
+    onComplete: () => {
+      clip.style.visibility = 'hidden'
+    },
+  })
+  // the ridge sits where the ramp crosses the field's median: (1 − d/zEff)^rampK = ½
+  const ridge = TEAR.heroZ * (1 - TEAR.margin) * (1 - Math.pow(0.5, 1 / TEAR.rampK))
+  return {
+    tween,
+    starts: timeAt(ridge / travel),
+    lands: timeAt((t.width + ridge) / travel),
+  }
+}
+
+/** Seconds into a reveal at which EASE.state has covered fraction k of the travel. */
+function timeAt(k: number) {
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2
+    if (EASE.state.fn(mid) < k) lo = mid
+    else hi = mid
+  }
+  return hi * HERO.reveal
+}
 
 export default function HeroSection() {
   const root = useRef<HTMLElement>(null)
   const [band, setBand] = useState<Band | null>(null)
+  const bandRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
+    let live = true
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(root)
       const lines = q('[data-line]')
       const rise = q('[data-rise]')
       const stage = q('[data-stage]')
+      const phrases = q('[data-phrase]') as HTMLElement[]
 
       if (prefersReducedMotion()) {
         gsap.set([lines, rise, stage], { opacity: 0 })
-        whenIntroLifted(() => gsap.to([stage, lines, rise], { opacity: 1, duration: DUR.standard, ease: EASE.state.gsap }))
+        whenIntroLifted(() =>
+          gsap.to([stage, lines, rise], {
+            opacity: 1,
+            duration: DUR.standard,
+            ease: EASE.state.gsap,
+          }),
+        )
         return
       }
 
-      gsap.set(lines, { yPercent: 110 })
+      // TEMPORARY, for review (dev only): the torn reveal alone (default), over the line-mask rise
+      // (?rise=1), or the rise alone (?reveal=0, the performance control)
+      const qs = new URLSearchParams(location.search)
+      const withRise = import.meta.env.DEV && qs.has('rise')
+      const noReveal = import.meta.env.DEV && qs.get('reveal') === '0'
+      gsap.set(phrases, { autoAlpha: 0 })
       gsap.set(rise, { opacity: 0, y: 16 })
       gsap.set(stage, { opacity: 0 })
 
       whenIntroLifted(() => {
-        gsap
-          .timeline({ defaults: { ease: EASE.enter.gsap } })
-          .to(stage, { opacity: 1, duration: DUR.grand }, 0)
-          .to(lines, { yPercent: 0, duration: DUR.grand, stagger: STAGGER.standard }, STAGGER.standard)
-          .to(rise, { opacity: 1, y: 0, duration: DUR.standard }, STAGGER.standard * 4)
+        prepareTear(getComputedStyle(root.current!).getPropertyValue('--paper')).then(() => {
+          if (!live) return
+          ctx.add(() => {
+            const tl = gsap.timeline()
+            tl.to(stage, { opacity: 1, duration: DUR.grand, ease: EASE.enter.gsap }, 0)
+            // BY DAY lands, the beat, then BY NIGHT: the gap between one phrase's last letter and the
+            // next phrase's first is exactly HERO.beat
+            let landed = 0
+            phrases.forEach((p, i) => {
+              const reveal = noReveal ? null : tornReveal(p, root.current!)
+              const at = i === 0 ? 0 : Math.max(0, landed + HERO.beat - (reveal?.starts ?? 0))
+              tl.set(p, { autoAlpha: 1 }, at)
+              if (reveal) tl.add(reveal.tween, at)
+              if (withRise || !reveal)
+                tl.fromTo(
+                  p.querySelector('[data-line]'),
+                  { yPercent: 110 },
+                  { yPercent: 0, duration: HERO.reveal, ease: EASE.enter.gsap },
+                  at,
+                )
+              landed = at + (reveal ? reveal.lands : HERO.reveal)
+              if (import.meta.env.DEV)
+                console.debug('[hero] phrase', i, {
+                  at: +at.toFixed(3),
+                  starts: +(at + (reveal?.starts ?? 0)).toFixed(3),
+                  lands: +landed.toFixed(3),
+                })
+            })
+            tl.to(
+              rise,
+              {
+                opacity: 1,
+                y: 0,
+                duration: DUR.standard,
+                ease: EASE.enter.gsap,
+              },
+              landed,
+            )
+          })
+        })
       })
     }, root)
-    return () => ctx.revert()
+    return () => {
+      live = false
+      ctx.revert()
+    }
   }, [])
 
   // the static tear: the wipe's noise (rendered once, in a worker), in this surface's paper.
@@ -78,6 +250,37 @@ export default function HeroSection() {
       live = false
     }
   }, [])
+
+  // the band breathes: its tile drifts along the wipes' diagonal, ~0.4 px/s, only while on screen.
+  // Written only when the WHOLE-pixel position changes (every ~2.5 s): backgrounds snap to the pixel
+  // grid anyway, and every write repaints the filtered band (per-frame writes dropped frames at 4× CPU)
+  useEffect(() => {
+    if (!band || prefersReducedMotion()) return
+    if (import.meta.env.DEV && new URLSearchParams(location.search).get('drift') === '0') return // TEMPORARY: perf control
+    const el = bandRef.current!
+    const [ox, oy] = band.origin
+    const t0 = gsap.ticker.time
+    let on = false
+    let last = ''
+    const tick = (time: number) => {
+      const t = time - t0
+      const pos = `0 0, ${Math.round(ox + TEAR.heroDrift[0] * t)}px ${Math.round(oy + TEAR.heroDrift[1] * t)}px`
+      if (pos === last) return
+      last = pos
+      el.style.backgroundPosition = pos
+    }
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting === on) return
+      on = e.isIntersecting
+      if (on) gsap.ticker.add(tick)
+      else gsap.ticker.remove(tick)
+    })
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      gsap.ticker.remove(tick)
+    }
+  }, [band])
 
   // the layer's own chrome copy is replaced, in this layer only, by the blended one below
   useLayoutEffect(() => {
@@ -95,28 +298,47 @@ export default function HeroSection() {
       </span>
     </span>
   )
+  /** The torn curtain over a phrase (tornReveal); hidden except during the entrance. */
+  const veil = (
+    <span aria-hidden data-curtain-clip className="pointer-events-none invisible absolute overflow-clip">
+      <span data-curtain className="absolute inset-y-0 will-change-transform" />
+    </span>
+  )
 
   return (
     <section ref={root} id="home" aria-labelledby="hero-title" className="relative flex min-h-[100svh] flex-col pt-header">
+      {/* his name: the masthead shows it (Header); the duality phrases below are decorative */}
       <h1 id="hero-title" className="sr-only">
-        By day, by night
+        {FULL_NAME}
       </h1>
 
       {/* ── DAY ── */}
       <div className="page-pad mx-auto w-full max-w-page pb-8 pt-3 md:pt-6 lg:flex lg:items-end lg:justify-between lg:gap-12 lg:pb-10">
-        <p aria-hidden className="chapter-title text-duality-stack text-ink sm:text-duality">
+        <p aria-hidden data-phrase className="chapter-title relative text-duality-stack text-ink sm:text-duality">
           {words('By', 'day')}
+          {veil}
         </p>
-        <p data-rise className="hidden max-w-[30ch] text-body-l text-ink-2 lg:mb-2 lg:block">
-          {PROFILE.heroSupport}
-        </p>
+        {/* the professional facts */}
+        <Facts className="mt-6 lg:mb-2 lg:mt-0 lg:w-[26rem]">
+          <ul className="flex flex-col gap-2">
+            <li>{PROFILE.role}</li>
+            <li>{PROFILE.company}</li>
+            <li>
+              {PROFILE.stats[0].value} {PROFILE.stats[0].label}
+            </li>
+            <li>{PROFILE.location}</li>
+          </ul>
+        </Facts>
       </div>
 
       {/* ── NIGHT: full bleed, through the wordmark's gutter ── */}
       <div
         data-surface="night"
         className="relative flex flex-1 flex-col overflow-clip bg-paper text-ink"
-        style={{ marginRight: 'calc(-1 * var(--gutter-r))', paddingRight: 'var(--gutter-r)' }}
+        style={{
+          marginRight: 'calc(-1 * var(--gutter-r))',
+          paddingRight: 'var(--gutter-r)',
+        }}
       >
         {/* the head, on the surface itself: stage and night are one colour */}
         <div
@@ -131,6 +353,7 @@ export default function HeroSection() {
             z-index: the blended chrome (a z-0 stacking context, below) must paint over it */}
         {band && (
           <div
+            ref={bandRef}
             aria-hidden
             className="pointer-events-none absolute inset-x-0"
             style={{
@@ -148,12 +371,41 @@ export default function HeroSection() {
         )}
 
         <div className="page-pad relative z-[2] mx-auto mt-auto w-full max-w-page pb-8 pt-6 lg:pb-10">
-          <p aria-hidden className="chapter-title text-right text-duality-stack text-ink sm:text-duality">
-            {words('By', 'night')}
-          </p>
-          <p data-rise className="mt-6 max-w-[34ch] text-body-l text-ink-2 lg:hidden">
-            {PROFILE.heroSupport}
-          </p>
+          <div className="relative">
+            <p aria-hidden data-phrase className="chapter-title relative text-right text-duality-stack text-ink sm:text-duality">
+              {words('By', 'night')}
+              {veil}
+            </p>
+            {/* the creative facts, his sentence, and the way into NIGHT: above BY NIGHT from lg, on
+                the same right edge as the day column; under it below */}
+            <Facts className="mt-6 lg:absolute lg:bottom-full lg:right-0 lg:mb-8 lg:mt-0 lg:w-[26rem]">
+              <p>{PROFILE.creativeRole}</p>
+              <p>{NIGHT_PRACTICE}</p>
+              <p className="mt-2 normal-case text-ink-2">{PROFILE.heroSupport}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+                {/* the hero's one signal red. Night paper on signal: 4.74:1 */}
+                <PressLink
+                  href="#night"
+                  data-expect="night"
+                  cursor="Play"
+                  className="rounded-full"
+                  visualClassName="label items-center rounded-full bg-signal px-5 py-3 text-paper"
+                >
+                  Play
+                </PressLink>
+                {/* the masthead's links, where the masthead has no room for them */}
+                <nav aria-label="Elsewhere" className="flex items-center gap-3 sm:hidden">
+                  <a href={PROFILE.socials.instagram} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    Instagram
+                  </a>
+                  <span aria-hidden>·</span>
+                  <a href={PROFILE.socials.linkedin} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    LinkedIn
+                  </a>
+                </nav>
+              </div>
+            </Facts>
+          </div>
         </div>
       </div>
 

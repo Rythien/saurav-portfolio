@@ -49,6 +49,8 @@ withServer(async (base) => {
     const page = await ctx.newPage()
     await page.goto(base, { waitUntil: 'networkidle' })
     await page.evaluate(() => document.fonts.ready)
+    // entrance fades (reduced motion still fades the hero in, from opacity 0): graded at rest, not skipped as invisible
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-rise], [data-phrase], [data-stage]')].every((e) => getComputedStyle(e).opacity === '1'), null, { timeout: 10000 })
     if (process.argv.includes('--selftest')) {
       // plant the exact violation the rule exists for: body-size paper text on the red surface
       await page.evaluate(() => {

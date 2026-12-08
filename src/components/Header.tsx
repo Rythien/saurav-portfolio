@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
 import ChapterMenu from './ChapterMenu'
-import ContactButton from './ContactButton'
 import { PressLink, SwapLabel } from './Pressable'
 import Magnet from './Magnet'
 import { PROFILE } from '../profile'
@@ -12,7 +11,10 @@ import { PROFILE } from '../profile'
  * --header-h, which every anchored section offsets by (+48px). Takes the tokens of the surface
  * under it via <html data-surface> (lib/wipe.ts), never a statement-only one.
  *
- * Brand · MENU · Contact. The chapter menu (stage e) replaces the old Work/About/Services links.
+ * The MASTHEAD: his name (mono, letterspaced) · Instagram · LinkedIn · Menu. The chapter menu
+ * (stage e) replaces the old Work/About/Services links. No Contact button while PROFILE.email is
+ * empty: it fell back to LinkedIn, which is already here. Below sm only name · Menu fit; the
+ * hero's night column carries the two links there.
  */
 export default function Header() {
   const [open, setOpen] = useState(false)
@@ -28,34 +30,53 @@ export default function Header() {
           cursor="Top"
           aria-label={`${PROFILE.firstName} ${PROFILE.lastName}, back to top`}
           className="-ml-1 rounded-full p-1"
-          visualClassName="items-center gap-3"
+          visualClassName="items-center"
           magnetic={false}
           onClick={close}
         >
-          <img src={PROFILE.avatar} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
-          <span className="font-display text-base font-extrabold uppercase stretch-wide tracking-tight text-ink">
-            {PROFILE.firstName}
-            <span className="hidden sm:inline"> {PROFILE.lastName}</span>
+          <span className="label tracking-masthead text-ink">
+            {PROFILE.firstName} {PROFILE.lastName}
           </span>
         </PressLink>
 
-        <button
-          ref={btn}
-          type="button"
-          data-expect="menu"
-          data-cursor={open ? 'Close' : 'Chapters'}
-          aria-expanded={open}
-          aria-controls="chapter-menu"
-          onClick={() => setOpen((o) => !o)}
-          className="group relative isolate -mx-3 rounded-full px-3 py-2"
-        >
-          <Magnet className="label text-ink">
-            <SwapLabel>{open ? 'Close' : 'Menu'}</SwapLabel>
-          </Magnet>
-          <span aria-hidden className="hit" />
-        </button>
+        <div className="flex items-center gap-3">
+          <nav aria-label="Elsewhere" className="label hidden items-center gap-3 text-ink sm:flex">
+            <a
+              href={PROFILE.socials.instagram}
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-4 hover:underline focus-visible:underline"
+            >
+              Instagram
+            </a>
+            <span aria-hidden>·</span>
+            <a
+              href={PROFILE.socials.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className="underline-offset-4 hover:underline focus-visible:underline"
+            >
+              LinkedIn
+            </a>
+            <span aria-hidden>·</span>
+          </nav>
 
-        <ContactButton />
+          <button
+            ref={btn}
+            type="button"
+            data-expect="menu"
+            data-cursor={open ? 'Close' : 'Chapters'}
+            aria-expanded={open}
+            aria-controls="chapter-menu"
+            onClick={() => setOpen((o) => !o)}
+            className="group relative isolate -mx-3 rounded-full px-3 py-2"
+          >
+            <Magnet className="label text-ink">
+              <SwapLabel>{open ? 'Close' : 'Menu'}</SwapLabel>
+            </Magnet>
+            <span aria-hidden className="hit" />
+          </button>
+        </div>
       </div>
       <ChapterMenu open={open} onClose={close} returnFocus={focusButton} />
     </header>
