@@ -12,14 +12,14 @@ The rotation (paper → red → blue, then night for chapter 04) is in `docs/rot
 | 02 | BY DAY | Opener | paper | `02 BY DAY` (#by-day, the menu anchor) | no |
 | 02 | | Role, toolkit | paper | about text, stats, the skills array, services rows | yes |
 | 02 | | Statement | **red** | "Securing networks by [day]." (subRole, first clause): closes the chapter | **no** |
-| 03 | BY NIGHT | Guitar | paper | the photo band (his photos), the guitar line | yes |
-| 03 | | Statement | **red** | one display statement | **no** |
-| 03 | | Work | blue | **the projects track: cafe websites, Golden Temple House, cards with prose on `panel` #18295E (12.12:1)** | yes |
+| 03 | BY NIGHT | Opener | paper | `03 BY NIGHT` (#by-night, the menu anchor) | no |
+| 03 | | Guitar, work | paper | the photo band (his photos); the pinned projects track: cafe websites, Golden Temple House, cards on paper's `panel` #F8F9FB (18.69:1) | yes |
+| 03 | | Statement | **red** | "Building cafe websites and playing guitar by [night]." (subRole, second clause): closes the chapter | **no** |
 | 04 | AFTER HOURS | Handoff | night | contact (LinkedIn fallback), the DAY/NIGHT control, footer | yes |
 
 ## Decision: no darker red
 
-Chapter 03's projects and cafe-website cards carry real prose, so they go on **blue** (the surface that also carries the most prose site-wide), never on red. With every red section a statement, no body text ever sits on red, so the darker body-capable red (relative luminance ≤ 0.154) is **not built**. If a future section needs prose on red, it moves to blue. Otherwise the darker red gets built then, and the check fails until it is.
+Chapter 03's projects and cafe-website cards carry real prose, so they stay on **paper** (the rest state), never on red. With every red section a statement, no body text ever sits on red, so the darker body-capable red (relative luminance ≤ 0.154) is **not built**. If a future section needs prose on red, it moves to blue. Otherwise the darker red gets built then, and the check fails until it is.
 
 ## The fixed chrome
 

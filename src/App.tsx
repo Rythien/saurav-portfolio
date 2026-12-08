@@ -52,10 +52,17 @@ function Day() {
         <Layer as="div" surface="red">
           <RedStatement text="Securing networks by [day]." />
         </Layer>
-        {/* Chapters 03-04 are not built yet: the remaining sections on one paper layer */}
+        {/* CHAPTER 03 · BY NIGHT: his photos, then the work (the pinned track). Closes on subRole's second clause */}
         <Layer as="div" surface="paper">
+          <ChapterHead index={2} id="by-night" />
           <PhotoBand />
           <ProjectsSection />
+        </Layer>
+        <Layer as="div" surface="red">
+          <RedStatement text="Building cafe websites and playing guitar by [night]." />
+        </Layer>
+        {/* Chapter 04 is not built yet: the remaining section on one paper layer */}
+        <Layer as="div" surface="paper">
           <ContactSection />
         </Layer>
       </main>

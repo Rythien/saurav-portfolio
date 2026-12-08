@@ -9,7 +9,7 @@
 export const CHAPTERS = [
   { n: '01', name: 'Groundwork', anchor: '#home' },
   { n: '02', name: 'By day', anchor: '#by-day' },
-  { n: '03', name: 'By night', anchor: '#projects' },
+  { n: '03', name: 'By night', anchor: '#by-night' },
   { n: '04', name: 'After hours', anchor: '#contact' },
 ] as const
 
