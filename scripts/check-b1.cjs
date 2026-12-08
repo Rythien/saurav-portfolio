@@ -53,11 +53,12 @@ const check = (name, ok, detail = '') => {
     await ctx.addInitScript(() => sessionStorage.setItem('saurav:intro-seen', '1'))
     const page = await ctx.newPage()
     await page.goto(base + '/', { waitUntil: 'networkidle' })
-    await page.evaluate(() => window.scrollTo(0, document.querySelector('#home').offsetHeight - 200))
+    // the band is the decorative photo section (chapter 03 since the chapter rework), wherever it sits
+    await page.evaluate(() => { const b = [...document.querySelectorAll('section[aria-hidden]')].find((e) => e.querySelector('img')); window.scrollTo(0, b.getBoundingClientRect().top + scrollY - 200) })
     await page.waitForTimeout(800)
     const read = () =>
       page.evaluate(() => {
-        const band = document.querySelector('#home + section')
+        const band = [...document.querySelectorAll('section[aria-hidden]')].find((e) => e.querySelector('img'))
         const track = band.querySelector('.will-change-transform')
         return {
           x: new DOMMatrix(getComputedStyle(track).transform).e,
@@ -93,8 +94,12 @@ const check = (name, ok, detail = '') => {
     await page.evaluate(() => window.__lenis.scrollTo(2400, { immediate: true }))
     await page.waitForTimeout(400)
     const dayY = await page.evaluate(() => scrollY)
-    const dayBytes = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('/night/')).length)
-    check('DAY load fetched no NIGHT modules', dayBytes === 0, `${dayBytes} night modules`)
+    // one sanctioned exception: chapter 04's NIGHT SET card reads LANES and KEY_LABELS from
+    // night/constants.ts (tree-shaken to those two arrays). Engine, chart, screens, font: never.
+    const dayNight = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('/night/') && !n.includes('/night/constants.ts')))
+    const pixelFont = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('Press+Start')).length)
+    check('DAY load fetched no NIGHT modules (constants.ts aside)', dayNight.length === 0, dayNight.join(' '))
+    check('DAY load did not request the pixel font', pixelFont === 0)
     await page.evaluate(() => (location.hash = '#night'))
     await page.getByText('Placeholder audio', { exact: true }).first().waitFor()
     check('placeholder is labelled on the title screen', await page.getByText('Placeholder audio', { exact: true }).first().isVisible())
