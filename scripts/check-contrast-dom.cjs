@@ -134,6 +134,8 @@ withServer(async (base) => {
               const c = parse(getComputedStyle(s).backgroundColor)
               if (c && c[3] >= 1 && !blend.contains(s)) grounds.push(c.slice(0, 3))
             }
+            // grounds painted by a filter (the hero's torn band): their colour is declared, "r g b"
+            for (const s of section.querySelectorAll('[data-ground]')) grounds.push(s.dataset.ground.trim().split(/\s+/).map(Number))
           }
           let fg = over(fgRaw, bg)
           let cr = Infinity

@@ -30,9 +30,8 @@ function Day() {
       <CursorGlow />
       <main className="relative">
         {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → blue. docs/section-map.md */}
-        <Layer as="div" surface="paper">
-          <HeroSection />
-        </Layer>
+        {/* the hero is two layers: paper (BY DAY) and night (BY NIGHT, entered by its own static tear) */}
+        <HeroSection />
         <Layer as="div" surface="red">
           <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." />
         </Layer>

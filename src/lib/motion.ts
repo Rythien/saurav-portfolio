@@ -185,8 +185,11 @@ export const TEAR = {
   /** The hero tear's sway: the BAND ELEMENT oscillates (a compositor transform; the filtered band is
    *  never repainted), two sines with NON-HARMONIC periods (16 and 23 share no factor: the path takes
    *  368 s to repeat). [x, y]: amplitude px, period s. Peak speed ~6.6 px/s across, ~5.5 down.
-   *  Off under reduced motion. Chapter wipes never sway: they stay scroll-driven. */
-  heroSway: { amp: [24, 14], period: [23, 16] },
+   *  Off under reduced motion. Chapter wipes never sway: they stay scroll-driven.
+   *  Below md (768 px, Tailwind's default) the vertical reach is clamped (ampNarrow): at 390 the sway's
+   *  highest point only just crossed the top of the hair, so a phone drawing it a little lower could
+   *  lose the bite or, the other way, cut into the head. */
+  heroSway: { amp: [24, 14], period: [23, 16], ampNarrow: [24, 10], narrowBelow: 768 },
   /** The hero phrases' torn reveal (BY DAY, BY NIGHT): a third region, clear of the hero band's and every wipe's. */
   textRegion: [1427, 863],
 } as const

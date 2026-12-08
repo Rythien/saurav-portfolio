@@ -30,7 +30,17 @@ import { bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
  * surface still switches (instantly) for the chrome.
  */
 
-type LayerRec = { el: HTMLElement; body: HTMLElement; under: HTMLElement[]; band: HTMLElement; top: number; clip: string; banded: boolean }
+type LayerRec = {
+  el: HTMLElement
+  body: HTMLElement
+  under: HTMLElement[]
+  band: HTMLElement
+  top: number
+  clip: string
+  banded: boolean
+  /** data-layer-still: never wiped in (its top is drawn by the layer itself; see <Layer still>) */
+  still: boolean
+}
 
 const layers: LayerRec[] = []
 let raf = false
@@ -60,6 +70,10 @@ function measure() {
   layers.sort((a, b) => a.top - b.top)
   layers.forEach((l, i) => {
     const prev = layers[i - 1]
+    if (l.still) {
+      for (const u of l.under) u.hidden = true
+      return
+    }
     // the field under this layer is the previous layer's surface: its colour and its chrome copy
     // (two elements: the colour field below the band, the chrome copy above it)
     for (const u of l.under) {
@@ -93,11 +107,14 @@ function tick() {
   lastVh = vh
   const head = headerBottom()
   let cur: LayerRec | null = null
+  let wipes = 0 // wipes so far: a still layer is not one, so the tile regions stay with their wipes
   for (let i = 0; i < layers.length; i++) {
     const l = layers[i]
+    const wiped = !reduce && i > 0 && !l.still
+    if (wiped) wipes++
     const top = l.top - y // layer top in the viewport
     let clip = FULL
-    if (!reduce && i > 0) {
+    if (wiped) {
       const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
       // inset shrinks linearly from (1 - startAt)·vh to 0: front from viewport bottom to layer top
       clip = p >= 1 ? FULL : `inset(${Math.round((1 - p) * (1 - WIPE.startAt) * vh)}px 0px 0px 0px)`
@@ -107,11 +124,11 @@ function tick() {
       l.body.style.setProperty('--clip', clip)
     }
     // the torn zone ahead of the front, only while this layer is mid-wipe
-    if (!reduce && i > 0 && noiseUrl()) {
+    if (wiped && noiseUrl()) {
       const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
       const on = p > 0 && p < 1
       if (on) {
-        const [transform, image, position] = bandFrame(p, (1 - p) * (1 - WIPE.startAt) * vh, vh, i)
+        const [transform, image, position] = bandFrame(p, (1 - p) * (1 - WIPE.startAt) * vh, vh, wipes)
         l.band.style.transform = transform
         l.band.style.backgroundImage = image
         l.band.style.backgroundPosition = position
@@ -134,7 +151,7 @@ export function registerLayer(el: HTMLElement) {
   const body = el.querySelector<HTMLElement>('[data-layer-body]')!
   const under = [...el.querySelectorAll<HTMLElement>(':scope > [data-layer-under]')]
   const band = el.querySelector<HTMLElement>('[data-layer-band]')!
-  const rec: LayerRec = { el, body, under, band, top: 0, clip: '', banded: false }
+  const rec: LayerRec = { el, body, under, band, top: 0, clip: '', banded: false, still: el.hasAttribute('data-layer-still') }
   layers.push(rec)
   if (!raf) {
     raf = true

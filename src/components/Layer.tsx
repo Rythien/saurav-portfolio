@@ -10,6 +10,9 @@ type LayerProps = HTMLAttributes<HTMLElement> & {
   as?: ElementType
   /** Classes for the clipped body (padding, layout). The outer element is only a frame. */
   bodyClassName?: string
+  /** Never wiped in: the layer's top boundary is drawn by the layer itself (the hero's night, whose
+   *  static tear is on screen at first paint). It still counts as a layer: the next one wipes over it. */
+  still?: boolean
   children: ReactNode
   style?: CSSProperties
 }
@@ -29,11 +32,11 @@ type LayerProps = HTMLAttributes<HTMLElement> & {
  * appears on its own background. clip-path also clips hit-testing, so nothing still under
  * the previous colour can be clicked.
  */
-export default function Layer({ surface, as: Tag = 'section', className, bodyClassName, children, ...rest }: LayerProps) {
+export default function Layer({ surface, as: Tag = 'section', className, bodyClassName, still, children, ...rest }: LayerProps) {
   const ref = useRef<HTMLElement>(null)
   useLayoutEffect(() => registerLayer(ref.current!), [])
   return (
-    <Tag ref={ref} data-layer="" data-surface={surface} className={`relative ${className ?? ''}`} {...rest}>
+    <Tag ref={ref} data-layer="" data-layer-still={still ? '' : undefined} data-surface={surface} className={`relative ${className ?? ''}`} {...rest}>
       {/* the previous surface, in full: its colour AND its chrome copy, so the wordmark and spine run
           on unbroken until the wipe front replaces them (data-surface set by lib/wipe.ts) */}
       <div data-layer-under="" aria-hidden className="pointer-events-none absolute inset-0 bg-paper" />
@@ -55,8 +58,8 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
         <LayerChrome />
       </div>
       <div data-layer-body="" className={`relative bg-paper text-ink [clip-path:var(--clip,inset(0px_0px_0px_0px))] pr-[var(--gutter-r)] ${bodyClassName ?? ''}`}>
-        {/* --chrome-clip lets a layer split its own chrome (the hero: paper copy above its tear, a
-            night copy below it). Unset: no clip, no stacking context, the chrome as before */}
+        {/* --chrome-clip lets a layer hide its own chrome copy (the hero's night replaces it with a
+            blended one). Unset: no clip, no stacking context, the chrome as before */}
         <div aria-hidden className="pointer-events-none absolute inset-0 [clip-path:var(--chrome-clip,none)]">
           <LayerChrome />
         </div>

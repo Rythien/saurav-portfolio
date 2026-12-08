@@ -4,6 +4,19 @@ import { registerSpine, useCurrentChapter } from '../lib/spine'
 import { PROFILE } from '../profile'
 
 /**
+ * The playhead alone. Inside a mix-blend-mode: difference group (the hero) the signal is drawn as
+ * |signal − ground|: near-red on night, CYAN on paper, so it would change colour crossing the tear.
+ * There the blended copy omits it (playhead={false}) and this one is painted unblended beside it.
+ */
+export function ChromePlayhead() {
+  return (
+    <div aria-hidden className="pointer-events-none fixed left-2 top-[75svh] z-[1] md:left-3">
+      <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />
+    </div>
+  )
+}
+
+/**
  * Per-layer fixed chrome: the spine and the vertical wordmark.
  *
  * Rendered inside every <Layer> body and position:fixed, so the layer's wipe clip-path clips
@@ -18,7 +31,7 @@ import { PROFILE } from '../profile'
  *
  * Decorative and duplicated per layer: aria-hidden, pointer-events none.
  */
-export default function LayerChrome() {
+export default function LayerChrome({ playhead = true }: { playhead?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const ch = useCurrentChapter()
 
@@ -34,7 +47,7 @@ export default function LayerChrome() {
       </div>
       {/* playhead on the heading-reveal line, with the current chapter */}
       <div className="fixed left-2 top-[75svh] z-[1] md:left-3">
-        <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />
+        {playhead && <span className="block h-[2px] w-3 -translate-x-[5px] bg-signal" />}
         <span data-chrome-label className="label absolute left-2 top-2 hidden whitespace-nowrap text-ink [writing-mode:vertical-rl] md:block">
           {CHAPTERS[ch].n} {CHAPTERS[ch].name}
         </span>

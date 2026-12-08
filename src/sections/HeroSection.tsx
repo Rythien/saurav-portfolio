@@ -1,7 +1,8 @@
 import { gsap } from 'gsap'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import GeminiHead from '../components/GeminiHead'
-import LayerChrome from '../components/LayerChrome'
+import Layer from '../components/Layer'
+import LayerChrome, { ChromePlayhead } from '../components/LayerChrome'
 import { PressLink } from '../components/Pressable'
 import { whenIntroLifted } from '../lib/intro'
 import { DUR, EASE, HERO, TEAR, prefersReducedMotion } from '../lib/motion'
@@ -54,7 +55,7 @@ function Facts({ children, className }: { children: ReactNode; className?: strin
   )
 }
 
-type Band = NonNullable<ReturnType<typeof staticBand>> & { filter: string }
+type Band = NonNullable<ReturnType<typeof staticBand>> & { filter: string; paper: string }
 
 /**
  * Builds the torn reveal of one phrase ([data-phrase]) and returns its tween and, in seconds into
@@ -158,6 +159,8 @@ export default function HeroSection() {
   const root = useRef<HTMLElement>(null)
   const [band, setBand] = useState<Band | null>(null)
   const bandRef = useRef<HTMLDivElement>(null)
+  const day = useRef<HTMLDivElement>(null)
+  const night = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     let live = true
@@ -180,17 +183,12 @@ export default function HeroSection() {
         return
       }
 
-      // TEMPORARY, for review (dev only): the torn reveal alone (default), over the line-mask rise
-      // (?rise=1), or the rise alone (?reveal=0, the performance control)
-      const qs = new URLSearchParams(location.search)
-      const withRise = import.meta.env.DEV && qs.has('rise')
-      const noReveal = import.meta.env.DEV && qs.get('reveal') === '0'
       gsap.set(phrases, { autoAlpha: 0 })
       gsap.set(rise, { opacity: 0, y: 16 })
       gsap.set(stage, { opacity: 0 })
 
       whenIntroLifted(() => {
-        prepareTear(getComputedStyle(root.current!).getPropertyValue('--paper')).then(() => {
+        prepareTear(getComputedStyle(day.current!).getPropertyValue('--paper')).then(() => {
           if (!live) return
           ctx.add(() => {
             const tl = gsap.timeline()
@@ -199,24 +197,17 @@ export default function HeroSection() {
             // next phrase's first is exactly HERO.beat
             let landed = 0
             phrases.forEach((p, i) => {
-              const reveal = noReveal ? null : tornReveal(p, root.current!)
+              const reveal = tornReveal(p, root.current!)
               const at = i === 0 ? 0 : Math.max(0, landed + HERO.beat - (reveal?.starts ?? 0))
-              tl.set(p, { autoAlpha: 1 }, at)
-              if (reveal) tl.add(reveal.tween, at)
-              if (withRise || !reveal)
-                tl.fromTo(
-                  p.querySelector('[data-line]'),
-                  { yPercent: 110 },
-                  { yPercent: 0, duration: HERO.reveal, ease: EASE.enter.gsap },
-                  at,
-                )
-              landed = at + (reveal ? reveal.lands : HERO.reveal)
-              if (import.meta.env.DEV)
-                console.debug('[hero] phrase', i, {
-                  at: +at.toFixed(3),
-                  starts: +(at + (reveal?.starts ?? 0)).toFixed(3),
-                  lands: +landed.toFixed(3),
-                })
+              if (reveal) {
+                tl.set(p, { autoAlpha: 1 }, at)
+                tl.add(reveal.tween, at)
+                landed = at + reveal.lands
+              } else {
+                // no noise (no worker): the phrase simply fades in, on the same beat
+                tl.to(p, { autoAlpha: 1, duration: DUR.standard, ease: EASE.state.gsap }, at)
+                landed = at + DUR.standard
+              }
             })
             tl.to(
               rise,
@@ -242,10 +233,10 @@ export default function HeroSection() {
   // Built regardless of reduced motion: it never moves.
   useEffect(() => {
     let live = true
-    const paper = getComputedStyle(root.current!).getPropertyValue('--paper')
+    const paper = getComputedStyle(day.current!).getPropertyValue('--paper')
     prepareTear(paper).then(() => {
       const b = staticBand(TEAR.heroZ, TEAR.heroRegion)
-      if (live && b) setBand({ ...b, filter: filterFor(paper) })
+      if (live && b) setBand({ ...b, filter: filterFor(paper), paper: paper.trim() })
     })
     return () => {
       live = false
@@ -258,34 +249,52 @@ export default function HeroSection() {
   // Each animation is one period of a sine, sampled, linear between samples (error < 0.5% of amp).
   useEffect(() => {
     if (!band || prefersReducedMotion()) return
-    if (import.meta.env.DEV && new URLSearchParams(location.search).get('sway') === '0') return // TEMPORARY: perf control
     const el = bandRef.current!
+    const { amp: wide, ampNarrow, period, narrowBelow } = TEAR.heroSway
+    const mq = window.matchMedia(`(max-width: ${narrowBelow - 0.02}px)`)
     const N = 48
-    const sine = (amp: number, f: (v: number) => Keyframe) =>
-      Array.from({ length: N + 1 }, (_, i) => f(Math.round(amp * Math.sin((2 * Math.PI * i) / N) * 100) / 100))
-    const { amp, period } = TEAR.heroSway
+    const sine = (a: number, f: (v: number) => Keyframe) =>
+      Array.from({ length: N + 1 }, (_, i) => f(Math.round(a * Math.sin((2 * Math.PI * i) / N) * 100) / 100))
     const opts = (s: number): KeyframeAnimationOptions => ({ duration: s * 1000, iterations: Infinity, easing: EASE.linear.css })
-    const anims = [
-      el.animate(
-        sine(amp[0], (v) => ({ transform: `translate3d(${v}px, 0, 0) scaleY(-1)` })),
-        opts(period[0]),
-      ),
-      el.animate(
-        sine(amp[1], (v) => ({ translate: `0 ${v}px` })),
-        opts(period[1]),
-      ),
-    ]
-    const io = new IntersectionObserver(([e]) => anims.forEach((a) => (e.isIntersecting ? a.play() : a.pause())))
+    let anims: Animation[] = []
+    let visible = true
+    const build = () => {
+      const amp = mq.matches ? ampNarrow : wide
+      // carry the phase over a rebuild, so crossing md changes the reach, not the position in the cycle
+      const t = anims[0]?.currentTime ?? 0
+      anims.forEach((a) => a.cancel())
+      anims = [
+        el.animate(
+          sine(amp[0], (v) => ({ transform: `translate3d(${v}px, 0, 0) scaleY(-1)` })),
+          opts(period[0]),
+        ),
+        el.animate(
+          sine(amp[1], (v) => ({ translate: `0 ${v}px` })),
+          opts(period[1]),
+        ),
+      ]
+      anims.forEach((a) => {
+        a.currentTime = t
+        if (!visible) a.pause()
+      })
+    }
+    build()
+    mq.addEventListener('change', build)
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      anims.forEach((a) => (visible ? a.play() : a.pause()))
+    })
     io.observe(el)
     return () => {
       io.disconnect()
+      mq.removeEventListener('change', build)
       anims.forEach((a) => a.cancel())
     }
   }, [band])
 
-  // the layer's own chrome copy is replaced, in this layer only, by the blended one below
+  // the night layer's own chrome copy is replaced by the blended one below
   useLayoutEffect(() => {
-    const body = root.current!.closest<HTMLElement>('[data-layer-body]')
+    const body = night.current!.closest<HTMLElement>('[data-layer-body]')
     body?.style.setProperty('--chrome-clip', 'inset(0px 0px 100% 0px)')
     return () => {
       body?.style.removeProperty('--chrome-clip')
@@ -307,42 +316,44 @@ export default function HeroSection() {
   )
 
   return (
-    <section ref={root} id="home" aria-labelledby="hero-title" className="relative flex min-h-[100svh] flex-col pt-header">
-      {/* his name: the masthead shows it (Header); the duality phrases below are decorative */}
-      <h1 id="hero-title" className="sr-only">
-        {FULL_NAME}
-      </h1>
+    <section ref={root} id="home" aria-labelledby="hero-title" className="relative flex min-h-[100svh] flex-col">
+      {/* ── DAY: the page's first layer ── */}
+      <Layer as="div" surface="paper" bodyClassName="pt-header">
+        {/* his name: the masthead shows it (Header); the duality phrases below are decorative */}
+        <h1 id="hero-title" className="sr-only">
+          {FULL_NAME}
+        </h1>
 
-      {/* ── DAY ── */}
-      <div className="page-pad mx-auto w-full max-w-page pb-8 pt-3 md:pt-6 lg:flex lg:items-end lg:justify-between lg:gap-12 lg:pb-10">
-        <p aria-hidden data-phrase className="chapter-title relative text-duality-stack text-ink sm:text-duality">
-          {words('By', 'day')}
-          {veil}
-        </p>
-        {/* the professional facts */}
-        <Facts className="mt-6 lg:mb-2 lg:mt-0 lg:w-[26rem]">
-          <ul className="flex flex-col gap-2">
-            <li>{PROFILE.role}</li>
-            <li>{PROFILE.company}</li>
-            <li>
-              {PROFILE.stats[0].value} {PROFILE.stats[0].label}
-            </li>
-            <li>{PROFILE.location}</li>
-          </ul>
-        </Facts>
-      </div>
+        <div
+          ref={day}
+          className="page-pad mx-auto w-full max-w-page pb-8 pt-3 md:pt-6 lg:flex lg:items-end lg:justify-between lg:gap-12 lg:pb-10"
+        >
+          <p aria-hidden data-phrase className="chapter-title relative text-duality-stack text-ink sm:text-duality">
+            {words('By', 'day')}
+            {veil}
+          </p>
+          {/* the professional facts */}
+          <Facts className="mt-6 lg:mb-2 lg:mt-0 lg:w-[26rem]">
+            <ul className="flex flex-col gap-2">
+              <li>{PROFILE.role}</li>
+              <li>{PROFILE.company}</li>
+              <li>
+                {PROFILE.stats[0].value} {PROFILE.stats[0].label}
+              </li>
+              <li>{PROFILE.location}</li>
+            </ul>
+          </Facts>
+        </div>
+      </Layer>
 
-      {/* ── NIGHT: full bleed, through the wordmark's gutter ── */}
-      <div
-        data-surface="night"
-        className="relative flex flex-1 flex-col overflow-clip bg-paper text-ink"
-        style={{
-          marginRight: 'calc(-1 * var(--gutter-r))',
-          paddingRight: 'var(--gutter-r)',
-        }}
-      >
+      {/* ── NIGHT: a layer of its own, so leaving the hero is the scroll wipe like every other boundary.
+          It is never wiped IN (still): its top is the static tear below, on screen at first paint.
+          It fills the rest of the first screen (flex-1) and grows with its content. overflow-clip: the
+          swaying band is wider than the page, and clip-path does not stop it adding scroll width. ── */}
+      <Layer as="div" surface="night" still className="flex flex-1 flex-col" bodyClassName="flex flex-1 flex-col overflow-clip">
         {/* the head, on the surface itself: stage and night are one colour */}
         <div
+          ref={night}
           data-stage
           className="relative mx-auto aspect-[720/870] h-[clamp(14rem,34svh,24rem)] lg:absolute lg:inset-y-0 lg:left-[max(1.5rem,5vw)] lg:mx-0 lg:h-auto"
           style={{ filter: HEAD_GROUND_FILTER }}
@@ -356,6 +367,7 @@ export default function HeroSection() {
           <div
             ref={bandRef}
             aria-hidden
+            data-ground={band.paper}
             className="pointer-events-none absolute"
             style={{
               // wider than the field by the sway's reach, each side, so no edge ever shows; the tile
@@ -413,13 +425,15 @@ export default function HeroSection() {
             </Facts>
           </div>
         </div>
-      </div>
-
-      {/* the chrome, blended (see above). No clip-path or z-index on this wrapper: either would
-          isolate it and leave difference nothing to blend with */}
-      <div aria-hidden data-surface="night" className="pointer-events-none mix-blend-difference">
-        <LayerChrome />
-      </div>
+        {/* the chrome, blended: it inverts where the tear's paper passes under it, and follows the sway.
+            No clip-path or z-index on this wrapper: either would isolate it and leave difference
+            nothing to blend with. The playhead is painted apart, unblended: blended, the signal
+            turns cyan over paper */}
+        <div aria-hidden className="pointer-events-none mix-blend-difference">
+          <LayerChrome playhead={false} />
+        </div>
+        <ChromePlayhead />
+      </Layer>
     </section>
   )
 }
