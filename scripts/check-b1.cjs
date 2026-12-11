@@ -100,6 +100,10 @@ const check = (name, ok, detail = '') => {
     const pixelFont = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('Press+Start')).length)
     check('DAY load fetched no NIGHT modules (constants.ts aside)', dayNight.length === 0, dayNight.join(' '))
     check('DAY load did not request the pixel font', pixelFont === 0)
+    // the guitarist sheet (src/assets/night/guitarist.png): NIGHT only. Matched by name, not by
+    // folder, because a build serves it hashed from /assets/ with no /night/ in the URL.
+    const guitarist = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /guitarist[^/]*\.png/.test(r.name)).length)
+    check('DAY load did not request the guitarist sheet', guitarist === 0)
     await page.evaluate(() => (location.hash = '#night'))
     await page.getByText('Placeholder audio', { exact: true }).first().waitFor()
     check('placeholder is labelled on the title screen', await page.getByText('Placeholder audio', { exact: true }).first().isVisible())
