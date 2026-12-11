@@ -1,0 +1,237 @@
+// Photo system check: PLATES (one per chapter, behind its red statement) and CHIPS (in the margins).
+// Usage: ENGINE=edge|firefox node scripts/check-photos.cjs [baseUrl]   (dev server: needs __lenis / __ST)
+//
+// At xl widths (1280, 1440, 1920), sweeping the whole page in steps, at every step:
+//   chips never touch text (per line box), headings, other media, the spine, the wordmark gutter,
+//   and stay inside their own layer (which clips them);
+//   plates never touch a heading or body copy (only their own statement's display type), and stay
+//   inside their layer.
+// Once: counts (≤ 1 plate and 2–4 chips per chapter), chip sizes 90–130 px, no chip in signal red,
+//   chips at 0.75× scroll and plates at 0.9×, plate scale 0.85 entering → 1 at the viewport centre.
+// Below xl (390, 1024): no chip is displayed. Reduced motion: nothing drifts or scales, all fade to 1.
+const { launch, ENGINE } = require('./lib/browser.cjs')
+const base = process.argv[2] || 'http://localhost:5173/'
+const GAP = 8 // px of clearance a chip keeps from text, media and chrome
+const SIGNAL = 'rgb(229, 55, 12)'
+// OPEN DECISION (2026-12-11): chapters 01 and 03 have no margin that holds a chip drifting at 0.75× at
+// every xl width (App.tsx, CHIPS). They are expected to carry none until space is made; this list is
+// printed on every run so the exception never goes quiet.
+const CHIPLESS = [0, 2]
+
+let fail = false
+const check = (vp, name, ok, detail) => {
+  if (!ok) fail = true
+  console.log(`${ok ? 'PASS' : 'FAIL'} [${vp}] ${name}${detail ? ' — ' + detail : ''}`)
+}
+
+// runs in the page: every collision at the current scroll position
+function collisions(GAP) {
+  const hit = (a, b, g = 0) => a.left < b.right + g && a.right > b.left - g && a.top < b.bottom + g && a.bottom > b.top - g
+  const onScreen = (r) => r.bottom > 0 && r.top < innerHeight && r.width > 0
+  const box = (r) => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`
+  const out = []
+  // line boxes of every visible text node in a container, skipping the excluded subtree
+  const textRects = (root, skip) => {
+    const rects = []
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!n.textContent.trim() || (skip && skip(n.parentElement))) continue
+      const el = n.parentElement
+      // the chrome copies (spine label, wordmark) are checked as chrome below; sr-only text is not drawn
+      if (el.closest('[data-chrome-label], .wordmark-on-rail, .sr-only')) continue
+      const cs = getComputedStyle(el)
+      if (cs.visibility === 'hidden' || +cs.opacity === 0) continue
+      const range = document.createRange()
+      range.selectNodeContents(n)
+      for (const r of range.getClientRects()) if (onScreen(r)) rects.push({ r, t: n.textContent.trim().slice(0, 24) })
+    }
+    return rects
+  }
+  // the chrome: spine rule + label (left rail) and the wordmark (right gutter), on screen copies
+  const chrome = [...document.querySelectorAll('[data-chrome-label], .wordmark-on-rail, [data-tick]')]
+    .map((e) => e.getBoundingClientRect())
+    .filter(onScreen)
+  const spineRule = [...document.querySelectorAll('[data-tick]')].map((t) => t.parentElement.getBoundingClientRect()).filter((r) => r.width > 0)[0]
+
+  for (const layer of document.querySelectorAll('[data-layer]')) {
+    const body = layer.querySelector('[data-layer-body]')
+    const lr = layer.getBoundingClientRect()
+    if (!onScreen(lr)) continue
+    const chips = [...body.querySelectorAll('[data-chip]')].filter((c) => getComputedStyle(c.closest('.xl\\:block') || c).display !== 'none')
+    const plates = [...body.querySelectorAll('[data-plate]')]
+    if (!chips.length && !plates.length) continue
+    const inPhoto = (el) => !!el.closest('[data-chip], [data-plate]')
+    const text = textRects(body, inPhoto)
+    const media = [...body.querySelectorAll('img, video, canvas, svg')].filter((m) => !inPhoto(m)).map((m) => m.getBoundingClientRect()).filter(onScreen)
+    const headings = [...body.querySelectorAll('h1, h2, h3, h4')].map((h) => h.getBoundingClientRect()).filter(onScreen)
+    // A photo cut by its layer's edge is a defect only where that edge is SEEN: the top edge once the
+    // wipe has fully opened (while it is still wiping, the front is what reveals everything), the
+    // bottom edge whenever it is on screen.
+    const insetTop = parseFloat((getComputedStyle(body).clipPath.match(/inset\(([-\d.]+)px/) || [0, 0])[1])
+    const cut = (r) =>
+      (r.top < lr.top - 0.5 && insetTop <= 0.5 && lr.top > 0) || (r.bottom > lr.bottom + 0.5 && lr.bottom < innerHeight)
+
+    for (const c of chips) {
+      const r = c.getBoundingClientRect()
+      if (!onScreen(r)) continue
+      const name = c.querySelector('img').getAttribute('src').split('/').pop().slice(0, 16)
+      for (const t of text) if (hit(r, t.r, GAP)) out.push(`chip ${name} at ${box(r)} touches text "${t.t}" at ${box(t.r)}`)
+      for (const m of media) if (hit(r, m, GAP)) out.push(`chip ${name} at ${box(r)} touches media at ${box(m)}`)
+      for (const ch of chrome) if (hit(r, ch, GAP)) out.push(`chip ${name} at ${box(r)} touches chrome at ${box(ch)}`)
+      if (spineRule && r.left < spineRule.right + GAP) out.push(`chip ${name} at ${box(r)} crosses the spine at x ${Math.round(spineRule.right)}`)
+      const gutter = parseFloat(getComputedStyle(body).paddingRight) || 0
+      if (r.right > innerWidth - gutter - GAP) out.push(`chip ${name} at ${box(r)} enters the wordmark gutter (${gutter}px)`)
+      if (cut(r)) out.push(`chip ${name} at ${box(r)} is cut by its layer's visible edge ${box(lr)}`)
+      for (const o of chips) if (o !== c && hit(r, o.getBoundingClientRect(), GAP)) out.push(`chip ${name} touches another chip`)
+    }
+    for (const p of plates) {
+      const r = p.getBoundingClientRect()
+      if (!onScreen(r)) continue
+      // the plate's own statement is display type and may cross it; nothing else may
+      const row = p.closest('[data-plate]').parentElement.parentElement
+      const statement = row.lastElementChild
+      for (const t of textRects(body, (el) => inPhoto(el) || statement.contains(el))) if (hit(r, t.r)) out.push(`plate at ${box(r)} touches text "${t.t}" at ${box(t.r)}`)
+      for (const h of headings) if (hit(r, h)) out.push(`plate at ${box(r)} touches a heading at ${box(h)}`)
+      if (cut(r)) out.push(`plate at ${box(r)} is cut by its layer's visible edge ${box(lr)}`)
+    }
+  }
+  return out
+}
+
+const XL = [
+  { name: '1440', width: 1440, height: 900 },
+  { name: '1280', width: 1280, height: 800 },
+  { name: '1920', width: 1920, height: 1080 },
+]
+const NARROW = [
+  { name: '390', width: 390, height: 844 },
+  { name: '1024', width: 1024, height: 768 },
+]
+
+;(async () => {
+  console.log(`engine: ${ENGINE}`)
+  const browser = await launch()
+  try {
+    for (const vp of [...XL, ...NARROW]) {
+      const xl = XL.includes(vp)
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 })
+      await ctx.addInitScript(() => sessionStorage.setItem('saurav:intro-seen', '1'))
+      const page = await ctx.newPage()
+      const errs = []
+      page.on('pageerror', (e) => errs.push(e.message))
+      await page.goto(base)
+      await page.waitForFunction(() => window.__lenis && window.__ST, null, { timeout: 15000 })
+      await page.waitForTimeout(1500)
+      const go = async (y) => {
+        await page.evaluate((yy) => window.__lenis.scrollTo(yy, { immediate: true, force: true }), y)
+        await page.waitForTimeout(60)
+      }
+
+      // structure: per chapter, ≤ 1 plate and 2–4 displayed chips; sizes; no signal borders
+      const s = await page.evaluate(() => {
+        const ch = ['#groundwork', '#by-day', '#by-night', '#after-hours'].map((a) => document.querySelector(a).getBoundingClientRect().top + scrollY)
+        // a photo belongs to the chapter of its LAYER: the last chapter anchor above the layer's bottom
+        // (a chapter's head layer holds its anchor below the layer's top, and may hold chips above it)
+        const which = (el) => {
+          const lb = el.closest('[data-layer]').getBoundingClientRect().bottom + scrollY
+          let i = 0
+          while (i < 3 && ch[i + 1] < lb) i++
+          return i
+        }
+        const shown = (el) => getComputedStyle(el.closest('.xl\\:block') || el).display !== 'none'
+        const chips = [...document.querySelectorAll('[data-chip]')]
+        const plates = [...document.querySelectorAll('[data-plate]')]
+        const per = [0, 1, 2, 3].map((i) => ({ chips: chips.filter((c) => shown(c) && which(c.parentElement) === i).length, plates: plates.filter((p) => which(p.parentElement) === i).length }))
+        return {
+          per,
+          shown: chips.filter(shown).length,
+          sizes: chips.filter(shown).map((c) => Math.round(c.getBoundingClientRect().width)),
+          borders: chips.map((c) => getComputedStyle(c).borderTopColor),
+          borderW: chips.map((c) => getComputedStyle(c).borderTopWidth),
+          gap: chips.map((c) => getComputedStyle(c).paddingTop),
+        }
+      })
+      if (xl) {
+        check(vp.name, 'per chapter: at most one plate', s.per.every((c) => c.plates <= 1), JSON.stringify(s.per.map((c) => c.plates)))
+        check(vp.name, `2–4 chips per chapter (chapters ${CHIPLESS.map((i) => '0' + (i + 1)).join(', ')} chipless: open decision)`, s.per.every((c, i) => (CHIPLESS.includes(i) ? c.chips === 0 : c.chips >= 2 && c.chips <= 4)), JSON.stringify(s.per.map((c) => c.chips)))
+        check(vp.name, 'chips are 90–130 px', s.sizes.every((v) => v >= 90 && v <= 130), s.sizes.join(' '))
+        check(vp.name, 'chip mount: 2 px border, a visible gap', s.borderW.every((w) => w === '2px') && s.gap.every((g) => parseFloat(g) >= 3), `${[...new Set(s.borderW)]} / gap ${[...new Set(s.gap)]}`)
+        check(vp.name, 'at most one chip in signal red', s.borders.filter((b) => b === SIGNAL).length <= 1, `${s.borders.filter((b) => b === SIGNAL).length} red`)
+      } else {
+        check(vp.name, 'below xl: no chip displayed', s.shown === 0, `${s.shown} shown`)
+        check(vp.name, 'plates still present', s.per.reduce((a, c) => a + c.plates, 0) === 3)
+      }
+
+      // the sweep: every 60 px of the page
+      const H = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      const problems = new Map()
+      for (let y = 0; y <= H; y += 60) {
+        await go(y)
+        for (const p of await page.evaluate(collisions, GAP)) if (!problems.has(p.replace(/\d+,-?\d+ /g, ''))) problems.set(p.replace(/\d+,-?\d+ /g, ''), `y=${y}: ${p}`)
+      }
+      check(vp.name, `sweep (${Math.floor(H / 60) + 1} positions): no chip/plate collision, nothing clipped by its layer`, problems.size === 0, [...problems.values()].slice(0, 8).join('\n      '))
+
+      if (xl) {
+        // rates: move 120 px around each element's rest point, compare its screen travel with the page's
+        const rates = await page.evaluate(() =>
+          ['[data-chip]', '[data-plate]'].map((sel) => {
+            const el = [...document.querySelectorAll(sel)].find((e) => getComputedStyle(e.closest('.xl\\:block') || e).display !== 'none')
+            const w = el.parentElement.getBoundingClientRect()
+            return { sel, c: w.top + scrollY + w.height / 2 }
+          }),
+        )
+        for (const r of rates) {
+          const y0 = Math.round(r.c - vp.height / 2 - 60)
+          await go(y0)
+          const a = await page.evaluate((s) => [...document.querySelectorAll(s)].find((e) => getComputedStyle(e.closest('.xl\\:block') || e).display !== 'none').getBoundingClientRect(), r.sel)
+          await go(y0 + 120)
+          const b = await page.evaluate((s) => [...document.querySelectorAll(s)].find((e) => getComputedStyle(e.closest('.xl\\:block') || e).display !== 'none').getBoundingClientRect(), r.sel)
+          const rate = (a.top + a.height / 2 - (b.top + b.height / 2)) / 120
+          const want = r.sel === '[data-chip]' ? 0.75 : 0.9
+          check(vp.name, `${r.sel === '[data-chip]' ? 'chip' : 'plate'} moves at ${want}× scroll`, Math.abs(rate - want) < 0.03, `${rate.toFixed(3)}×`)
+        }
+        // plate scale: entering (top at the bottom edge) and at the viewport centre
+        const pc = await page.evaluate(() => {
+          const w = document.querySelector('[data-plate]').parentElement.getBoundingClientRect()
+          return { top: w.top + scrollY, c: w.top + scrollY + w.height / 2 }
+        })
+        const scaleAt = async (y) => {
+          await go(y)
+          return page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('[data-plate]')).transform).a)
+        }
+        const sEnter = await scaleAt(Math.round(pc.top - vp.height + 1))
+        const sMid = await scaleAt(Math.round(pc.c - vp.height / 2))
+        check(vp.name, 'plate scales 0.85 entering → 1.00 at the centre', Math.abs(sEnter - 0.85) < 0.01 && Math.abs(sMid - 1) < 0.005, `${sEnter.toFixed(3)} → ${sMid.toFixed(3)}`)
+        const tf = await page.evaluate(() => [...document.querySelectorAll('[data-chip], [data-plate]')].map((e) => e.style.transform).find((t) => t && !/^translate3d\(0px, -?[\d.e-]+px, 0px\)( scale\([\d.]+, [\d.]+\))?$|^translate3d\(0px, -?[\d.e-]+px, 0px\) scale\([\d.]+\)$|^translate\(0px, -?[\d.e-]+px\)/.test(t)))
+        check(vp.name, 'transforms are translate3d (+ scale) only', !tf, tf || '')
+      }
+      check(vp.name, 'no page errors', !errs.length, errs.join(' | '))
+      await ctx.close()
+    }
+
+    // reduced motion, 1440: no drift, no scale, faded in on arrival
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' })
+      await ctx.addInitScript(() => sessionStorage.setItem('saurav:intro-seen', '1'))
+      const page = await ctx.newPage()
+      await page.goto(base)
+      await page.waitForTimeout(1500)
+      const H = await page.evaluate(() => document.documentElement.scrollHeight)
+      for (let y = 0; y < H; y += 400) {
+        await page.evaluate((yy) => scrollTo(0, yy), y)
+        await page.waitForTimeout(80)
+      }
+      await page.waitForTimeout(900)
+      const r = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-chip], [data-plate]')].map((e) => ({ t: getComputedStyle(e).transform, o: getComputedStyle(e).opacity })),
+      )
+      check('reduced', 'no drift and no scale (identity transforms)', r.every((x) => x.t === 'none' || x.t === 'matrix(1, 0, 0, 1, 0, 0)'), [...new Set(r.map((x) => x.t))].join(' '))
+      check('reduced', 'every photo faded in to full opacity', r.every((x) => x.o === '1'), [...new Set(r.map((x) => x.o))].join(' '))
+      await ctx.close()
+    }
+  } finally {
+    await browser.close()
+  }
+  console.log(fail ? 'FAIL' : 'PASS')
+  process.exit(fail ? 1 : 0)
+})()
