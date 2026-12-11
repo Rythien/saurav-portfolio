@@ -92,7 +92,7 @@ function Day() {
           <RedStatement text="Building cafe websites and playing [guitar]." plate={PLATES.byNight} />
         </Layer>
         {/* CHAPTER 04 · AFTER HOURS: the handoff on paper, one red statement (the whole heroTagline:
-            a question, then the invitation), then the single descent into night: NIGHT SET and the footer */}
+            a question, then the invitation), then night: NIGHT SET (the hand-off into the game) and the footer */}
         <Layer as="div" surface="paper">
           <Chips chips={CHIPS.afterHours} />
           <ChapterHead index={3} id="after-hours" />
@@ -158,7 +158,7 @@ export default function App() {
   }
 
   return night ? (
-    <Suspense fallback={<div className="fixed inset-0 bg-[#050507]" />}>
+    <Suspense fallback={<div className="fixed inset-0 bg-black" />}>
       <Night onExit={exitNight} />
     </Suspense>
   ) : (

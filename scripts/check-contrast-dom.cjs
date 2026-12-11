@@ -6,7 +6,8 @@
  * nearest painted ancestor, alpha-blended down to an opaque one), then WCAG 2.x:
  *   - below 3:1                       → FAIL
  *   - below 4.5:1 and not large text  → FAIL   (large = ≥24px, or ≥18.66px at weight ≥700)
- * The two sub-4.5 pairs in the rotation (paper on red 3.77:1, signal on slate 3.77:1) are
+ * The sub-4.5 pairs in the rotation (paper on red 3.77:1, signal on paper 3.77:1; signal on the black
+ * surfaces is 4.88:1 and passes as body) are
  * exactly what this catches when .accent-word or a red surface meets small text.
  *
  * Plus TEXT OVER PLATES, graded against the rendered pixels behind each glyph (gradePlates below).

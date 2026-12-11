@@ -43,19 +43,30 @@ export const BASE_SURFACE: SurfaceTokens = {
 
 /**
  * THE ROTATION (docs/rotation.md has the contrast table, every pair on every surface).
- * Chapters 01–03 rotate paper → red → slate, one change per section. Chapter 04 is the
- * site's single descent, into `night`, the game's own near-black.
+ * Chapters 01–03 rotate paper → red → slate, one change per section. Chapter 04 closes on red, then
+ * the NIGHT SET card on `night` and the scanline sweep into the game carry the arrival: slate and night
+ * are the same black, so the hand-off is a transition, not a change of tone.
  *
  *  - paper: BASE_SURFACE above (his A1/A2 palette).
  *  - red: his signal as a field. STATEMENT-ONLY: display type only. No body copy, no
  *    mono labels, no small numbers. Ink is near-black (4.58:1), the accent word is paper (3.77:1).
- *  - slate: near-black #202026 (was a deep blue, #0F1E4A, until 2026-12-11). A drop-in on every ratio:
- *    paper text 14.19:1 (blue 14.10), his signal as display 3.77:1 (blue 3.74). NOT pure black: it keeps
- *    1.26:1 from the game's night #050507 (blue 1.27; black would be 1.03, invisible), so chapter 04's
- *    descent into night still arrives somewhere. Beside paper and red it reads as black.
- *  - night: chapter 04 only, the game's #050507.
+ *  - slate: full black #000000 (a deep blue #0F1E4A, then #202026, until 2026-12-11; the name stayed).
+ *    Paper text 18.39:1; his signal 4.88:1, which clears AA for BODY text, so on the black surfaces
+ *    signal is not display-only (scripts/contrast.mjs grades it per surface; red and paper stay display).
+ *  - night: the hero's night and the finale. The same black and the same tokens as slate (the game's
+ *    #050507 was 1.03:1 from black: two names for one colour), so it is defined as slate.
  * Tie-breaks between passing options were made by the taste skill (see docs/rotation.md).
  */
+const SLATE: SurfaceTokens = {
+  paper: '#000000',
+  'paper-2': '#141418', // a 1.14:1 step above the surface, as before
+  ink: '#EEF0F3',
+  'ink-2': '#BDC1CA', // neutral (blue's #B9C3DB read lavender on a dark neutral): 11.64:1
+  rule: 'rgb(238 240 243 / 0.18)',
+  signal: '#E5370C',
+  panel: '#17171B', // project cards: a 1.17:1 step above the surface, as before; card text 15.66:1
+}
+
 export const SURFACES: Record<string, SurfaceTokens> = {
   red: {
     paper: '#E5370C',
@@ -66,24 +77,8 @@ export const SURFACES: Record<string, SurfaceTokens> = {
     signal: '#EEF0F3', // the accent word, display only
     panel: '#E5370C', // no cards on a statement surface
   },
-  slate: {
-    paper: '#202026',
-    'paper-2': '#2A2A32', // a 1.14:1 step, as blue's was
-    ink: '#EEF0F3',
-    'ink-2': '#BDC1CA', // neutral (blue's #B9C3DB would read lavender on charcoal): 8.98:1
-    rule: 'rgb(238 240 243 / 0.18)',
-    signal: '#E5370C',
-    panel: '#2C2C34', // project cards: a 1.17:1 step, as blue's was; card text 12.13:1
-  },
-  night: {
-    paper: '#050507',
-    'paper-2': '#0E0E12',
-    ink: '#EEF0F3',
-    'ink-2': '#B4B8C2',
-    rule: 'rgb(238 240 243 / 0.16)',
-    signal: '#E5370C',
-    panel: '#121218',
-  },
+  slate: SLATE,
+  night: SLATE, // one black, one token set (see above)
 }
 
 /** Surfaces restricted to display type. The fixed chrome (header, labels) never adopts these. */
@@ -313,7 +308,7 @@ export default {
         rule: 'var(--rule)',
         signal: token('signal'),
         panel: token('panel'),
-        stage: '#050507', // FIXED, never a variable, = night paper: see the note above
+        stage: '#000000', // FIXED, never a variable, = night paper: see the note above
         'stage-ink': '#EEF0F3', // FIXED: text on the stage (17.6:1), never follows a surface
         // NIGHT (the game): a fixed palette, ratios measured in src/night/palette.ts, the one source
         night: { ...NIGHT, pink: LANE[0].base, cyan: LANE[1].base, lime: LANE[2].base, amber: LANE[3].base, violet: LANE[4].base },

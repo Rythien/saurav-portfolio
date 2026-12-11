@@ -46,14 +46,18 @@ for (const [surface, t] of Object.entries({ paper: BASE_SURFACE, ...SURFACES }))
       rows.push({ surface, pair, fg, bg, r, need: null, verdict: 'not allowed here', use: 'statement-only surface: never drawn' })
       continue
     }
-    const k = statement && pair === 'ink on surface' ? 'display' : kind
+    // SIGNAL's threshold depends on the surface: display-only (3:1) where it is under 4.5:1 (paper, red's
+    // accent), body-capable (4.5:1) where it clears AA (the black surfaces: 4.88:1). Measured here, per
+    // surface, so a future surface gets the right rule without anyone remembering to set it.
+    const signalBody = pair === 'signal on surface' && !statement && r >= 4.5
+    const k = statement && pair === 'ink on surface' ? 'display' : signalBody ? 'body' : kind
     const need = NEED[k] ?? null
     rows.push({
       surface,
       pair: statement && pair === 'ink on surface' ? 'ink on surface (display only)' : pair,
       fg, bg, r, need,
       verdict: need == null ? 'decorative' : r >= need ? 'pass' : 'FAIL',
-      use: statement && pair === 'ink on surface' ? 'statement display type only: no body, no labels, no small numbers' : use,
+      use: statement && pair === 'ink on surface' ? 'statement display type only: no body, no labels, no small numbers' : pair === 'signal on surface' ? (signalBody ? 'accent; body-size text allowed on this surface' : 'the one accent word per statement, display only here') : use,
     })
   }
 }
