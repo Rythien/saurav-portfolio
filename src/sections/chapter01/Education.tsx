@@ -3,7 +3,7 @@ import { inkL } from '../../lib/ink'
 import { PROFILE } from '../../profile'
 
 /**
- * Chapter 01, Groundwork: his education, on the blue surface (body copy allowed).
+ * Chapter 01, Groundwork: his education, on the slate surface (body copy allowed).
  * Facts from profile.ts only: the two degrees and institutions, nothing added. Shown bachelor
  * first, then master; no dates, because none are confirmed. The graduation photo owns its own
  * grid cell; its caption sits below it, never on it.

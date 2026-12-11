@@ -55,20 +55,20 @@ function Day() {
       <Preloader />
       <Header />
       <main className="relative">
-        {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → blue. docs/section-map.md */}
+        {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → slate. docs/section-map.md */}
         {/* the hero is two layers: paper (BY DAY) and night (BY NIGHT, entered by its own static tear) */}
         <HeroSection />
         <Layer as="div" surface="red">
           <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." plate={PLATES.groundwork} />
         </Layer>
-        <Layer as="div" surface="blue">
+        <Layer as="div" surface="slate">
           <Education />
         </Layer>
         {/*
           Chapters 02-04: PAPER IS THE REST STATE, punctuated by TWO colours. Each chapter opens on
-          paper (its head, then its prose); blue carries its detail (02's disciplines, 03's pinned
+          paper (its head, then its prose); slate carries its detail (02's disciplines, 03's pinned
           work); ONE red statement, verbatim from profile.ts, closes it; the next chapter wipes back
-          to paper. Chapter 04 has no blue detail: it closes into night instead.
+          to paper. Chapter 04 has no slate detail: it closes into night instead.
         */}
         {/* CHAPTER 02 · BY DAY: the role, the about text, the toolkit. Closes on subRole's first clause */}
         <Layer as="div" surface="paper">
@@ -76,7 +76,7 @@ function Day() {
           <ChapterHead index={1} id="by-day" />
           <AboutSection />
         </Layer>
-        <Layer as="div" surface="blue">
+        <Layer as="div" surface="slate">
           <ServicesSection />
         </Layer>
         <Layer as="div" surface="red">
@@ -87,7 +87,7 @@ function Day() {
           <ChapterHead index={2} id="by-night" />
           <PhotoBand />
         </Layer>
-        <Layer as="div" surface="blue">
+        <Layer as="div" surface="slate">
           <ProjectsSection />
         </Layer>
         <Layer as="div" surface="red">

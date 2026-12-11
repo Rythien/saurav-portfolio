@@ -61,6 +61,30 @@ for (const [surface, t] of Object.entries({ paper: BASE_SURFACE, ...SURFACES }))
 console.log('| surface | pair | fg | bg | ratio | needs | verdict | used for |')
 console.log('|---|---|---|---|---|---|---|---|')
 for (const x of rows) console.log(`| ${x.surface} | ${x.pair} | ${x.fg} | ${x.bg} | ${x.r.toFixed(2)}:1 | ${x.need ? x.need + ':1' : '—'} | ${x.verdict} | ${x.use} |`)
+// WIPE MIDPOINTS. Mid-wipe, the one thing drawn across two surfaces is the OUTGOING layer's chrome copy
+// (components/Layer.tsx): it rides above the torn band, which paints the INCOMING surface's colour, so
+// the spine and wordmark don't get cut by the tear. So for every wipe in page order (src/App.tsx):
+// the outgoing ink over the incoming paper, as the spine label (14px mono: 4.5:1) and the wordmark
+// (display: 3:1). Transient (the band is 350 px and passes in a moment): reported, not a build gate.
+// The header is opaque in its own surface, so it is never a cross-surface pair.
+const ORDER = ['night', 'red', 'slate', 'paper', 'slate', 'red', 'paper', 'slate', 'red', 'paper', 'red', 'night'] // the hero's still night layer first
+const tok = (n) => (n === 'paper' ? BASE_SURFACE : SURFACES[n])
+const mid = []
+for (let i = 1; i < ORDER.length; i++) {
+  const out = ORDER[i - 1], inc = ORDER[i]
+  const fg = tok(out).ink, bg = tok(inc).paper, r = ratio(fg, bg)
+  const label = ROLES[out] !== 'statement' // the spine label is hidden on a statement-only surface
+  mid.push({ wipe: `${out} → ${inc}`, fg, bg, r, label })
+}
+console.log('\n**Wipe midpoints** (outgoing chrome over the incoming band; transient, reported):\n')
+console.log('| wipe | outgoing ink | incoming surface | ratio | spine label (4.5:1) | wordmark (3:1) |')
+console.log('|---|---|---|---|---|---|')
+const seen = new Set()
+for (const m of mid) {
+  if (seen.has(m.wipe)) continue
+  seen.add(m.wipe)
+  console.log(`| ${m.wipe} | ${m.fg} | ${m.bg} | ${m.r.toFixed(2)}:1 | ${m.label ? (m.r >= 4.5 ? 'pass' : 'below') : 'hidden on red'} | ${m.r >= 3 ? 'pass' : 'below'} |`)
+}
 const fails = rows.filter((x) => x.verdict === 'FAIL')
 console.log(fails.length ? `\nFAIL: ${fails.length} pair(s)` : `\nAll ${rows.filter((x) => x.need).length} graded pairs pass.`)
 process.exit(fails.length ? 1 : 0)

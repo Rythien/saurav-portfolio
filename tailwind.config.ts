@@ -43,14 +43,16 @@ export const BASE_SURFACE: SurfaceTokens = {
 
 /**
  * THE ROTATION (docs/rotation.md has the contrast table, every pair on every surface).
- * Chapters 01–03 rotate paper → red → blue, one change per section. Chapter 04 is the
+ * Chapters 01–03 rotate paper → red → slate, one change per section. Chapter 04 is the
  * site's single descent, into `night`, the game's own near-black.
  *
  *  - paper: BASE_SURFACE above (his A1/A2 palette).
  *  - red: his signal as a field. STATEMENT-ONLY: display type only. No body copy, no
  *    mono labels, no small numbers. Ink is near-black (4.58:1), the accent word is paper (3.77:1).
- *  - blue: a deep blue-ink, not the reference's. His signal stays the one accent (3.74:1,
- *    display only); body text is paper (14.10:1).
+ *  - slate: near-black #202026 (was a deep blue, #0F1E4A, until 2026-12-11). A drop-in on every ratio:
+ *    paper text 14.19:1 (blue 14.10), his signal as display 3.77:1 (blue 3.74). NOT pure black: it keeps
+ *    1.26:1 from the game's night #050507 (blue 1.27; black would be 1.03, invisible), so chapter 04's
+ *    descent into night still arrives somewhere. Beside paper and red it reads as black.
  *  - night: chapter 04 only, the game's #050507.
  * Tie-breaks between passing options were made by the taste skill (see docs/rotation.md).
  */
@@ -64,14 +66,14 @@ export const SURFACES: Record<string, SurfaceTokens> = {
     signal: '#EEF0F3', // the accent word, display only
     panel: '#E5370C', // no cards on a statement surface
   },
-  blue: {
-    paper: '#0F1E4A',
-    'paper-2': '#16285C',
+  slate: {
+    paper: '#202026',
+    'paper-2': '#2A2A32', // a 1.14:1 step, as blue's was
     ink: '#EEF0F3',
-    'ink-2': '#B9C3DB',
+    'ink-2': '#BDC1CA', // neutral (blue's #B9C3DB would read lavender on charcoal): 8.98:1
     rule: 'rgb(238 240 243 / 0.18)',
     signal: '#E5370C',
-    panel: '#18295E',
+    panel: '#2C2C34', // project cards: a 1.17:1 step, as blue's was; card text 12.13:1
   },
   night: {
     paper: '#050507',
