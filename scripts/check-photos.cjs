@@ -13,10 +13,14 @@ const { launch, ENGINE } = require('./lib/browser.cjs')
 const base = process.argv[2] || 'http://localhost:5173/'
 const GAP = 8 // px of clearance a chip keeps from text, media and chrome
 const SIGNAL = 'rgb(229, 55, 12)'
-// ACCEPTED GAP (decided 2026-12-11): chapters 01 and 03 carry no chips. Education is dense and ruled, and
-// 03 has the band; no margin there holds a chip drifting at 0.75× at every xl width (App.tsx, CHIPS).
-// Deliberate, and named on every run so it announces itself.
-const CHIPLESS = [0, 2]
+// EXPECTED CHIPS PER CHAPTER (decided 2026-12-11; App.tsx, CHIPS says why). Where a 150 px chip has no
+// margin that holds its drift at every xl width, the slot is named here and printed on every run.
+const EXPECT = [
+  [0, '01: none fits (Education is dense and ruled)'],
+  [1, '02: one, right; its left margin holds the About photo and statement'],
+  [0, '03: none fits (the band)'],
+  [2, '04: left and right'],
+]
 
 let fail = false
 const check = (vp, name, ok, detail) => {
@@ -146,6 +150,8 @@ const NARROW = [
           per,
           shown: chips.filter(shown).length,
           sizes: chips.filter(shown).map((c) => Math.round(c.getBoundingClientRect().width)),
+          // which half of the page column each displayed chip sits in, in document order
+          sides: chips.filter(shown).map((c) => { const r = c.parentElement.getBoundingClientRect(); const col = c.closest('.page-pad').getBoundingClientRect(); return r.left + r.width / 2 < col.left + col.width / 2 ? 'L' : 'R' }),
           borders: chips.map((c) => getComputedStyle(c).borderTopColor),
           borderW: chips.map((c) => getComputedStyle(c).borderTopWidth),
           gap: chips.map((c) => getComputedStyle(c).paddingTop),
@@ -153,8 +159,9 @@ const NARROW = [
       })
       if (xl) {
         check(vp.name, 'per chapter: at most one plate', s.per.every((c) => c.plates <= 1), JSON.stringify(s.per.map((c) => c.plates)))
-        check(vp.name, `2–4 chips per chapter (chapters ${CHIPLESS.map((i) => '0' + (i + 1)).join(', ')} chipless: accepted gap)`, s.per.every((c, i) => (CHIPLESS.includes(i) ? c.chips === 0 : c.chips >= 2 && c.chips <= 4)), JSON.stringify(s.per.map((c) => c.chips)))
-        check(vp.name, 'chips are 90–130 px', s.sizes.every((v) => v >= 90 && v <= 130), s.sizes.join(' '))
+        check(vp.name, `chips per chapter as decided (${EXPECT.map((e) => e[1]).join('; ')})`, s.per.every((c, i) => c.chips === EXPECT[i][0]), JSON.stringify(s.per.map((c) => c.chips)))
+        check(vp.name, 'chips are 150–210 px, not uniform', s.sizes.every((v) => v >= 150 && v <= 210) && new Set(s.sizes).size > 1, s.sizes.join(' '))
+        check(vp.name, 'chips alternate sides down the page', s.sides.every((v, i) => i === 0 || v !== s.sides[i - 1]), s.sides.join(' '))
         check(vp.name, 'chip mount: 2 px border, a visible gap', s.borderW.every((w) => w === '2px') && s.gap.every((g) => parseFloat(g) >= 3), `${[...new Set(s.borderW)]} / gap ${[...new Set(s.gap)]}`)
         check(vp.name, 'at most one chip in signal red', s.borders.filter((b) => b === SIGNAL).length <= 1, `${s.borders.filter((b) => b === SIGNAL).length} red`)
       } else {

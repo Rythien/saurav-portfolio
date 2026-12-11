@@ -24,25 +24,23 @@ import { useVelocitySkew } from './lib/useVelocitySkew'
 const Night = lazy(() => import('./night/Night'))
 
 /**
- * CHIPS per chapter (components/Chip.tsx): x is the left edge as a fraction of the page column, y the
- * top as a fraction of the layer. A chip at 0.75× stays on screen past its rest box and peaks at
- * ±(1/0.75 − 1) × (half a viewport + half its size), about ±170 px at 900 tall and ±195 at 1080, so it
- * needs a clear zone of its size plus ~340–390 px of height. Positions are inside the zones that are
- * clear at 1280, 1440 AND 1920 (text, media, rules); scripts/check-photos.cjs asserts the result.
+ * CHIPS (components/Chip.tsx): 150–210 px, varied, alternating sides down the page (right, left, right).
+ * x is the left edge as a fraction of the page column, y the top as a fraction of the layer. A chip at
+ * 0.75× peaks at ±(1/0.75 − 1) × (half a viewport + half its size): ±185 px for 210 at 900 tall, so it
+ * needs its size plus ~370–400 px of clear height. Every position is inside a zone that is clear of
+ * text, media and rules at 1280, 1440 AND 1920; scripts/check-photos.cjs asserts the result.
  *
- * Chapters 01 and 03 carry NO chips, deliberately (decided 2026-12-11): the Education layer is dense and
- * ruled, and 03 has the band. scripts/check-photos.cjs names the gap on every run.
+ * Where nothing fits at 150 (decided 2026-12-11, named on every check run): chapters 01 and 03 (Education
+ * is dense and ruled; 03 has the band), Services, and chapter 02's LEFT margin (the About photo and its
+ * statement). So chapter 02 holds one chip, on the right; a second there would stack on the same edge.
  */
 const CHIPS: Record<string, ChipSpec[]> = {
-  /** 02 BY DAY, the paper About layer: right of the chapter title and the about statement, above the rule. */
-  byDay: [
-    { photo: PHOTOS.kitchen, size: 112, x: 0.74, y: 0.14 },
-    { photo: PHOTOS.handsWood, size: 96, x: 1, y: 0.235 },
-  ],
-  /** 04 AFTER HOURS, the paper Contact layer: either side of the centred contact block. */
+  /** 02 BY DAY, the paper About layer: right of the chapter title and the about statement. */
+  byDay: [{ photo: PHOTOS.kitchen, size: 195, x: 0.9, y: 0.165 }],
+  /** 04 AFTER HOURS, the paper Contact layer: left, then right, of the centred contact block. */
   afterHours: [
-    { photo: PHOTOS.purpleLeds, size: 128, x: 0.06, y: 0.55 },
-    { photo: PHOTOS.letterbox, size: 112, x: 0.93, y: 0.3 },
+    { photo: PHOTOS.purpleLeds, size: 165, x: 0.04, y: 0.56 },
+    { photo: PHOTOS.handsWood, size: 210, x: 0.98, y: 0.36 },
   ],
 }
 
