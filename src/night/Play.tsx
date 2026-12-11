@@ -5,7 +5,7 @@ import { KEY_LABELS, KEYMAPS, LANES, LEAD_IN_BEATS, OUTRO, VIEW, type Judgement 
 import { Run, type HitEvent } from './engine'
 import { pixelFontReady } from './font'
 import { AMBER, CYAN, LIME, PINK } from './palette'
-import { FIELD, LANE_COLORS, cssText, drawFrame, laneCenterPct } from './render'
+import { FIELD, JUDGE_Y, LANE_COLORS, cssText, drawFrame, laneCenterPct, laneWidthPct } from './render'
 
 export type RunResult = {
   score: number
@@ -214,8 +214,9 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
   const hudTop = fit.top >= 184 ? -72 : Math.max(16, 80 - fit.top)
   const judgePx = cssText(24, fit.dpr / fit.s)
   // lane labels: two rows (SPACE is wider than a lane at small scales) under the hit line when
-  // the 30 logical px there hold them (≥ 72 CSS px), otherwise just under the stage
-  const labelsInside = px(VIEW.h - FIELD.hitY - FIELD.noteH) >= 72
+  // the logical px there hold them (≥ 72 CSS px), otherwise just under the stage
+  const receptorBottom = FIELD.hitY + 8 // the receptor ring is 17 rows, centred on the hit line
+  const labelsInside = px(VIEW.h - receptorBottom - 1) >= 72
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-night-bg font-pixel">
@@ -234,8 +235,8 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
             tabIndex={-1}
             aria-label={`Lane ${i + 1} (${KEY_LABELS[keymap][i]})`}
             onPointerDown={(e) => pressRef.current(i, e.timeStamp)}
-            className="absolute bottom-0 top-[60%] w-[9.17%] -translate-x-1/2 touch-none"
-            style={{ left: `${laneCenterPct(i)}%` }}
+            className="absolute bottom-0 top-[60%] -translate-x-1/2 touch-none"
+            style={{ left: `${laneCenterPct(i)}%`, width: `${laneWidthPct}%` }}
           >
             <span
               className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-px-16 uppercase ${labelsInside ? (i % 2 ? 'bottom-12' : 'bottom-4') : i % 2 ? 'top-[calc(100%+3rem)]' : 'top-[calc(100%+1rem)]'}`}
@@ -262,7 +263,7 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
         </div>
         {/* the judgement word is drawn in the canvas; its ms offset sits under it, in the DOM */}
         {last?.showOffset && last.delta !== null && (
-          <div key={last.id} className="absolute inset-x-0 text-center text-px-16 uppercase text-night-ink" style={{ top: px(152) + judgePx / 2 * (fit.s / fit.dpr) + 8 }}>
+          <div key={last.id} className="absolute inset-x-0 text-center text-px-16 uppercase text-night-ink" style={{ top: px(JUDGE_Y) + judgePx / 2 * (fit.s / fit.dpr) + 8 }}>
             {ms(last.delta)}
           </div>
         )}

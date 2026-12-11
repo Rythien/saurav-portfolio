@@ -40,6 +40,17 @@ export const SHOW_OFFSET_FOR = 8
 /** Seconds of chart visible above the hit line. */
 export const LOOKAHEAD = 1.4
 
+/**
+ * PERSPECTIVE (render only: judgement never reads it). A note dt seconds from the hit line is at
+ * track depth z = dt (linear, as before) and is drawn at
+ *   y = hitY − (hitY − horizonY) · z / (z + k),   scale = k / (z + k)   (render.ts project()).
+ * k is seconds of track: the depth at which everything has shrunk to half. Chosen so the board's far
+ * end (z = LOOKAHEAD) sits at y≈70 with half-width 50 against 150 at the hit line, the layout of the
+ * reference highway: scale there is k / (LOOKAHEAD + k) = 1/3, so k = LOOKAHEAD / 2 = 0.7. Smaller k
+ * crowds the far notes harder; larger flattens toward the old straight drop.
+ */
+export const PERSPECTIVE_K = 0.7
+
 /** Count-in before the track, in beats. */
 export const LEAD_IN_BEATS = 4
 
