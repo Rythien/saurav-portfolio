@@ -32,7 +32,10 @@ export const PHOTOS = {
   waterfront: { src: IG.waterfront, w: 512, h: 640, alt: '' },
 } satisfies Record<string, Photo>
 
-/** One plate per chapter at most: behind that chapter's red statement. Chapter 04 has none (see below). */
+/**
+ * One plate per chapter at most, with that chapter's red statement: beside it or below it, never under
+ * its type (components/Plate.tsx says why). Chapter 04 has none (see below).
+ */
 export const PLATES = {
   /** 01 GROUNDWORK, "Same [mindset] on both sides." */
   groundwork: PHOTOS.waterfront,
@@ -42,4 +45,4 @@ export const PLATES = {
   byNight: PHOTOS.neonRoom,
   // 04 AFTER HOURS: no plate. The only photo left that suits it (purpleLeds) is 360 px wide: at 40vw it
   // would be upscaled 1.6×. A chip instead.
-} as const
+} satisfies Record<string, Photo>
