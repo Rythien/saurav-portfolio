@@ -135,9 +135,11 @@ export function SectionHead({
   headingId: string
   aside?: string
 }) {
-  // two columns from lg only: at md the statement (display-l) would break words beside a 22rem aside
+  // two columns from lg only: at md the statement (display-l) would break words beside a 22rem aside.
+  // The aside is capped at 36% of the row: at default 22rem is narrower; under 200% text-only zoom 22rem
+  // would take 704 px at 1440 and squeeze the statement into a sixth of the page
   return (
-    <div className="grid gap-6 border-b border-rule pb-8 md:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-end lg:gap-10">
+    <div className="grid gap-6 border-b border-rule pb-8 md:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,min(22rem,36%))] lg:items-end lg:gap-10">
       <div className="min-w-0">
         <p className="label mb-5 flex items-center gap-3 text-ink md:mb-7">
           <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />

@@ -6,8 +6,11 @@
 //   and stay inside their own layer (which clips them);
 //   plates never touch a heading or body copy (only their own statement's display type), and stay
 //   inside their layer.
-// Once: counts (≤ 1 plate and 2–4 chips per chapter), chip sizes 90–130 px, no chip in signal red,
-//   chips at 0.75× scroll and plates at 0.9×; plates 46vw wide and never scaled.
+// Once: counts (≤ 1 plate and 0–1 chips per chapter, as EXPECT), chip sizes 180–260 px, no chip in signal red,
+//   chips at 0.75× scroll and plates at 0.9×; plates 46vw wide from 1024, 80vw (stacked) below.
+// PLATES NEVER SCALE, at every width: at every sweep position every plate's computed transform has no
+//   scale (a = d = 1, b = c = 0) and its rendered width equals its layout width. Reintroducing an entry
+//   scale, by any route (GSAP, CSS, a transition), fails this.
 // Below xl (390, 1024): no chip is displayed. Reduced motion: nothing drifts or scales, all fade to 1.
 const { launch, ENGINE } = require('./lib/browser.cjs')
 const base = process.argv[2] || 'http://localhost:5173/'
@@ -174,10 +177,21 @@ const NARROW = [
       // the sweep: every 60 px of the page
       const H = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
       const problems = new Map()
+      const scaled = []
       for (let y = 0; y <= H; y += 60) {
         await go(y)
+        for (const p of await page.evaluate(() => [...document.querySelectorAll('[data-plate]')].map((e) => {
+          const m = new DOMMatrix(getComputedStyle(e).transform === 'none' ? '' : getComputedStyle(e).transform)
+          const w = e.getBoundingClientRect().width
+          return m.a === 1 && m.d === 1 && m.b === 0 && m.c === 0 && Math.abs(w - e.offsetWidth) < 0.5 ? null : `matrix(${m.a},${m.b},${m.c},${m.d}) rendered ${w.toFixed(1)} vs ${e.offsetWidth}`
+        }).filter(Boolean))) if (scaled.length < 4) scaled.push(`y=${y}: ${p}`)
+
         for (const p of await page.evaluate(collisions, GAP)) if (!problems.has(p.replace(/\d+,-?\d+ /g, ''))) problems.set(p.replace(/\d+,-?\d+ /g, ''), `y=${y}: ${p}`)
       }
+      check(vp.name, `plates never scale (every plate, ${Math.floor(H / 60) + 1} positions)`, scaled.length === 0, scaled.join('\n      '))
+      const pw = await page.evaluate(() => [...document.querySelectorAll('[data-plate]')].map((e) => e.offsetWidth / document.documentElement.clientWidth))
+      const want = vp.width >= 1024 ? 0.46 : 0.8
+      check(vp.name, `plates are ${want * 100}vw (${vp.width >= 1024 ? 'behind/beside, from 1024' : 'stacked, below 1024'})`, pw.length > 0 && pw.every((v) => Math.abs(v - want) < 0.005), pw.map((v) => (v * 100).toFixed(1) + '%').join(' '))
       check(vp.name, `sweep (${Math.floor(H / 60) + 1} positions): no chip/plate collision, nothing clipped by its layer`, problems.size === 0, [...problems.values()].slice(0, 8).join('\n      '))
 
       if (xl) {
@@ -210,11 +224,9 @@ const NARROW = [
         }
         const sEnter = await scaleAt(Math.round(pc.top - vp.height + 1))
         const sMid = await scaleAt(Math.round(pc.c - vp.height / 2))
-        check(vp.name, 'plate never scales (one size, entering and at the centre)', sEnter === 1 && sMid === 1, `${sEnter} / ${sMid}`)
-        const pw = await page.evaluate(() => document.querySelector('[data-plate]').getBoundingClientRect().width / innerWidth)
-        check(vp.name, 'plate is 46% of the viewport width', Math.abs(pw - 0.46) < 0.005, `${(pw * 100).toFixed(1)}%`)
-        const tf = await page.evaluate(() => [...document.querySelectorAll('[data-chip], [data-plate]')].map((e) => e.style.transform).find((t) => t && !/^translate3d\(0px, -?[\d.e-]+px, 0px\)( scale\([\d.]+, [\d.]+\))?$|^translate3d\(0px, -?[\d.e-]+px, 0px\) scale\([\d.]+\)$|^translate\(0px, -?[\d.e-]+px\)/.test(t)))
-        check(vp.name, 'transforms are translate3d (+ scale) only', !tf, tf || '')
+        check(vp.name, 'plate never scales (entering and at the centre)', sEnter === 1 && sMid === 1, `${sEnter} / ${sMid}`)
+        const tf = await page.evaluate(() => [...document.querySelectorAll('[data-chip], [data-plate]')].map((e) => e.style.transform).find((t) => t && !/^translate3d\(0px, -?[\d.e-]+px, 0px\)$|^translate\(0px, -?[\d.e-]+px\)$/.test(t)))
+        check(vp.name, 'transforms are translate only (no scale)', !tf, tf || '')
       }
       check(vp.name, 'no page errors', !errs.length, errs.join(' | '))
       await ctx.close()
