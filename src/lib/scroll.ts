@@ -3,6 +3,7 @@ import { gsap } from 'gsap'
 import { CustomEase } from 'gsap/CustomEase'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { DUR, EASE, prefersReducedMotion } from './motion'
+import { updateDrift } from './parallax'
 
 gsap.registerPlugin(ScrollTrigger, CustomEase)
 
@@ -131,8 +132,12 @@ export function initScroll() {
   }
   lenis.on('scroll', onScroll)
 
-  // One loop: GSAP's ticker drives Lenis, Lenis drives ScrollTrigger.
-  const tick = (time: number) => lenis.raf(time * 1000)
+  // One loop: GSAP's ticker drives Lenis, Lenis drives ScrollTrigger; the photo drift (Plate, Chip)
+  // reads the scroll Lenis just set, in the same callback.
+  const tick = (time: number) => {
+    lenis.raf(time * 1000)
+    updateDrift()
+  }
   gsap.ticker.add(tick)
   gsap.ticker.lagSmoothing(0)
 

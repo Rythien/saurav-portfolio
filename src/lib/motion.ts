@@ -219,6 +219,27 @@ export const SCROLL_FX = {
   headingStart: 'top 75%',
 } as const
 
+/**
+ * THE PHOTO SYSTEM: two behaviours, deliberately separate (components/Plate.tsx, components/Chip.tsx).
+ * Rates are the fraction of scroll speed an element moves at: 1 = with the page. Both are driven by
+ * one pass over an array in the GSAP ticker that drives Lenis (lib/parallax.ts), transforms only.
+ * Reduced motion: rate 1, scale 1, a fade on arrival instead.
+ */
+export const PHOTO = {
+  plate: {
+    /** Slightly slower than the page, so the statement's display type overtakes it. */
+    rate: 0.9,
+    /** Scale as it enters → 1 by the time its centre reaches the viewport's centre. Scale only. */
+    scaleFrom: 0.85,
+  },
+  chip: {
+    /** Visibly slower than everything else: the lag IS the effect. Near 1 it reads as plain scrolling. */
+    rate: 0.75,
+  },
+  /** Reduced motion: the fade on arrival, seconds. */
+  fade: 0.6,
+} as const
+
 /** Layout constants that motion depends on (anchor offsets). Keep in step with index.css. */
 export const CHROME = {
   headerDesktop: 72,
