@@ -13,13 +13,15 @@ import type { Photo } from '../../photos'
  * at its sentence boundary first and never strands a word ("and") on a line of its own.
  *
  * `plate`: the chapter's one large photo, behind the statement (components/Plate.tsx).
+ * `fitViewport`: the sentences, fitted to the measure, are then scaled together to fit one viewport
+ *   (chapter 04: a question and its invitation must be read together; lib/fit.ts).
  */
-export default function RedStatement({ text, plate }: { text: string | string[]; plate?: Photo }) {
+export default function RedStatement({ text, plate, fitViewport }: { text: string | string[]; plate?: Photo; fitViewport?: boolean }) {
   const lines = typeof text === 'string' ? [text] : text
   const statement = (
-    <div data-skew className="page-pad mx-auto flex max-w-page flex-col gap-[0.5em] text-display-m">
+    <div data-skew data-fit-cap={fitViewport ? 'viewport' : undefined} className="page-pad mx-auto flex max-w-page flex-col gap-[0.5em] text-display-l">
       {lines.map((t) => (
-        <Statement key={t} as="p" text={t} className="max-w-[18ch] text-display-m text-ink [text-wrap:balance]" />
+        <Statement key={t} as="p" text={t} fit className="text-display-l text-ink" />
       ))}
     </div>
   )

@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLayoutEffect, useRef } from 'react'
+import { registerFit } from '../lib/fit'
 import ContactButton from '../components/ContactButton'
 import SocialLinks from '../components/SocialLinks'
 import { DUR, EASE, SCROLL_FX, prefersReducedMotion } from '../lib/motion'
@@ -14,6 +15,8 @@ import { PROFILE } from '../profile'
 export default function ContactSection() {
   const ref = useRef<HTMLHeadingElement>(null)
 
+  // fitted to the measure (lib/fit.ts), like every statement
+  useLayoutEffect(() => registerFit(ref.current!), [])
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -53,7 +56,7 @@ export default function ContactSection() {
           Contact
         </p>
         {/* VERBATIM, his words: the end of PROFILE.aboutSecondary ("… make it hit."). Centred: no optical hang */}
-        <h2 ref={ref} id="contact-heading" className="statement max-w-[14ch] text-display-m text-ink">
+        <h2 ref={ref} id="contact-heading" data-fit="" className="statement text-display-l text-ink [text-wrap:balance]">
           Make it{' '}
           <span className="inline-block overflow-clip align-bottom">
             <span data-accent className="accent-word inline-block text-signal">

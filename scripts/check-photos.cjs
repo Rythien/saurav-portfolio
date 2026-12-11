@@ -7,7 +7,7 @@
 //   plates never touch a heading or body copy (only their own statement's display type), and stay
 //   inside their layer.
 // Once: counts (≤ 1 plate and 2–4 chips per chapter), chip sizes 90–130 px, no chip in signal red,
-//   chips at 0.75× scroll and plates at 0.9×, plate scale 0.85 entering → 1 at the viewport centre.
+//   chips at 0.75× scroll and plates at 0.9×; plates 46vw wide and never scaled.
 // Below xl (390, 1024): no chip is displayed. Reduced motion: nothing drifts or scales, all fade to 1.
 const { launch, ENGINE } = require('./lib/browser.cjs')
 const base = process.argv[2] || 'http://localhost:5173/'
@@ -16,11 +16,13 @@ const SIGNAL = 'rgb(229, 55, 12)'
 // EXPECTED CHIPS PER CHAPTER (decided 2026-12-11; App.tsx, CHIPS says why). Where a 150 px chip has no
 // margin that holds its drift at every xl width, the slot is named here and printed on every run.
 const EXPECT = [
-  [0, '01: none fits (Education is dense and ruled)'],
-  [1, '02: one, right; its left margin holds the About photo and statement'],
+  [1, '01: one, right'],
+  [1, '02: one, right'],
   [0, '03: none fits (the band)'],
-  [2, '04: left and right'],
+  [0, '04: none fits (MAKE IT HIT at display-l takes the flanks)'],
 ]
+// No left margin holds a 180 px chip at every xl width, so both sit on the right (named, not alternating).
+const SIDES = ['R', 'R']
 
 let fail = false
 const check = (vp, name, ok, detail) => {
@@ -160,8 +162,8 @@ const NARROW = [
       if (xl) {
         check(vp.name, 'per chapter: at most one plate', s.per.every((c) => c.plates <= 1), JSON.stringify(s.per.map((c) => c.plates)))
         check(vp.name, `chips per chapter as decided (${EXPECT.map((e) => e[1]).join('; ')})`, s.per.every((c, i) => c.chips === EXPECT[i][0]), JSON.stringify(s.per.map((c) => c.chips)))
-        check(vp.name, 'chips are 150–210 px, not uniform', s.sizes.every((v) => v >= 150 && v <= 210) && new Set(s.sizes).size > 1, s.sizes.join(' '))
-        check(vp.name, 'chips alternate sides down the page', s.sides.every((v, i) => i === 0 || v !== s.sides[i - 1]), s.sides.join(' '))
+        check(vp.name, 'chips are 180–260 px, not uniform', s.sizes.every((v) => v >= 180 && v <= 260) && new Set(s.sizes).size > 1, s.sizes.join(' '))
+        check(vp.name, `chip sides as placed (${SIDES.join(' ')}: no left margin holds 180)`, s.sides.join() === SIDES.join(), s.sides.join(' '))
         check(vp.name, 'chip mount: 2 px border, a visible gap', s.borderW.every((w) => w === '2px') && s.gap.every((g) => parseFloat(g) >= 3), `${[...new Set(s.borderW)]} / gap ${[...new Set(s.gap)]}`)
         check(vp.name, 'at most one chip in signal red', s.borders.filter((b) => b === SIGNAL).length <= 1, `${s.borders.filter((b) => b === SIGNAL).length} red`)
       } else {
@@ -208,7 +210,9 @@ const NARROW = [
         }
         const sEnter = await scaleAt(Math.round(pc.top - vp.height + 1))
         const sMid = await scaleAt(Math.round(pc.c - vp.height / 2))
-        check(vp.name, 'plate scales 0.85 entering → 1.00 at the centre', Math.abs(sEnter - 0.85) < 0.01 && Math.abs(sMid - 1) < 0.005, `${sEnter.toFixed(3)} → ${sMid.toFixed(3)}`)
+        check(vp.name, 'plate never scales (one size, entering and at the centre)', sEnter === 1 && sMid === 1, `${sEnter} / ${sMid}`)
+        const pw = await page.evaluate(() => document.querySelector('[data-plate]').getBoundingClientRect().width / innerWidth)
+        check(vp.name, 'plate is 46% of the viewport width', Math.abs(pw - 0.46) < 0.005, `${(pw * 100).toFixed(1)}%`)
         const tf = await page.evaluate(() => [...document.querySelectorAll('[data-chip], [data-plate]')].map((e) => e.style.transform).find((t) => t && !/^translate3d\(0px, -?[\d.e-]+px, 0px\)( scale\([\d.]+, [\d.]+\))?$|^translate3d\(0px, -?[\d.e-]+px, 0px\) scale\([\d.]+\)$|^translate\(0px, -?[\d.e-]+px\)/.test(t)))
         check(vp.name, 'transforms are translate3d (+ scale) only', !tf, tf || '')
       }

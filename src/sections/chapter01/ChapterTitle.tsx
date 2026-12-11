@@ -17,7 +17,7 @@ export default function ChapterTitle({ index, statement, id, plate }: { index: 0
   const c = CHAPTERS[index]
   const line = (
     <div data-skew className="page-pad mx-auto max-w-page">
-      <Statement as="p" text={statement} className="max-w-[18ch] text-display-m text-ink" />
+      <Statement as="p" text={statement} fit className="text-display-l text-ink" />
     </div>
   )
   return (

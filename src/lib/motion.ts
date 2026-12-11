@@ -223,14 +223,18 @@ export const SCROLL_FX = {
  * THE PHOTO SYSTEM: two behaviours, deliberately separate (components/Plate.tsx, components/Chip.tsx).
  * Rates are the fraction of scroll speed an element moves at: 1 = with the page. Both are driven by
  * one pass over an array in the GSAP ticker that drives Lenis (lib/parallax.ts), transforms only.
- * Reduced motion: rate 1, scale 1, a fade on arrival instead.
+ * Translation only: nothing scales (the plate's 0.85 → 1 entry scale was removed on 2026-12-11: the
+ * reference plate keeps one width through its whole entry, and the scale made the motion fussy).
+ * Reduced motion: rate 1, a fade on arrival instead.
  */
 export const PHOTO = {
   plate: {
     /** Slightly slower than the page, so the statement's display type overtakes it. */
     rate: 0.9,
-    /** Scale as it enters → 1 by the time its centre reaches the viewport's centre. Scale only. */
-    scaleFrom: 0.85,
+    /** Width as a fraction of the viewport, measured from the reference (887 px, constant, through its entry). */
+    width: 0.46,
+    /** Below 1024, stacked above or below its statement: big enough to stay a plate, not a chip. */
+    widthStacked: 0.8,
   },
   chip: {
     /** Visibly slower than everything else: the lag IS the effect. Near 1 it reads as plain scrolling. */

@@ -24,24 +24,20 @@ import { useVelocitySkew } from './lib/useVelocitySkew'
 const Night = lazy(() => import('./night/Night'))
 
 /**
- * CHIPS (components/Chip.tsx): 150–210 px, varied, alternating sides down the page (right, left, right).
- * x is the left edge as a fraction of the page column, y the top as a fraction of the layer. A chip at
- * 0.75× peaks at ±(1/0.75 − 1) × (half a viewport + half its size): ±185 px for 210 at 900 tall, so it
- * needs its size plus ~370–400 px of clear height. Every position is inside a zone that is clear of
- * text, media and rules at 1280, 1440 AND 1920; scripts/check-photos.cjs asserts the result.
+ * CHIPS (components/Chip.tsx): 180–260 px, varied. x is the left edge as a fraction of the page column, y
+ * the top as a fraction of the layer. A chip at 0.75× peaks at ±(1/0.75 − 1) × (half a viewport + half its
+ * size), ±217 px for 260 at 900 tall, so it needs its size plus ~400–440 px of clear height. Every position
+ * is inside a zone clear of text, media and rules at 1280, 1440 AND 1920; scripts/check-photos.cjs asserts it.
  *
- * Where nothing fits at 150 (decided 2026-12-11, named on every check run): chapters 01 and 03 (Education
- * is dense and ruled; 03 has the band), Services, and chapter 02's LEFT margin (the About photo and its
- * statement). So chapter 02 holds one chip, on the right; a second there would stack on the same edge.
+ * Where 180 does not fit (2026-12-11, named on every check run): chapter 03 (the band), Services, and
+ * chapter 04 (MAKE IT HIT at the large statement size takes the Contact layer's flanks). No LEFT margin
+ * holds 180 anywhere, so both chips sit on the right, two chapters apart; alternation is not possible.
  */
 const CHIPS: Record<string, ChipSpec[]> = {
+  /** 01 GROUNDWORK, the Education layer: right of its statement, above the degree rows. */
+  groundwork: [{ photo: PHOTOS.purpleLeds, size: 220, x: 0.9, y: 0.18 }],
   /** 02 BY DAY, the paper About layer: right of the chapter title and the about statement. */
-  byDay: [{ photo: PHOTOS.kitchen, size: 195, x: 0.9, y: 0.165 }],
-  /** 04 AFTER HOURS, the paper Contact layer: left, then right, of the centred contact block. */
-  afterHours: [
-    { photo: PHOTOS.purpleLeds, size: 165, x: 0.04, y: 0.56 },
-    { photo: PHOTOS.handsWood, size: 210, x: 0.98, y: 0.36 },
-  ],
+  byDay: [{ photo: PHOTOS.kitchen, size: 260, x: 0.93, y: 0.22 }],
 }
 
 const isNight = () => location.hash === '#night'
@@ -60,6 +56,7 @@ function Day() {
           <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." plate={PLATES.groundwork} />
         </Layer>
         <Layer as="div" surface="slate">
+          <Chips chips={CHIPS.groundwork} />
           <Education />
         </Layer>
         {/*
@@ -94,12 +91,11 @@ function Day() {
         {/* CHAPTER 04 · AFTER HOURS: the handoff on paper, one red statement (the whole heroTagline:
             a question, then the invitation), then night: NIGHT SET (the hand-off into the game) and the footer */}
         <Layer as="div" surface="paper">
-          <Chips chips={CHIPS.afterHours} />
           <ChapterHead index={3} id="after-hours" />
           <ContactSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text={["Have you ever heard the silence spill its darkest secret?", "Stick around and [find out]."]} />
+          <RedStatement fitViewport text={["Have you ever heard the silence spill its darkest secret?", "Stick around and [find out]."]} />
         </Layer>
       </main>
       {/*

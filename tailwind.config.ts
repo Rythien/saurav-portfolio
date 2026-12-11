@@ -104,7 +104,7 @@ export const surfaceVars = (t: SurfaceTokens, statementOnly = false) => ({
  * ~1.35x the one below at every width from 390 to 1440 (s 22→32, m 34→64, chapter 56→150,
  * duality 72→288, or duality-stack 64→160 where duality stacks below sm). Two registers of one
  * family: CONDENSED (wdth 62 / 900) is the structural voice: chapters, the duality, the wordmark;
- * NORMAL (wdth 100 / 800, .statement) is the content voice. Generated as utilities by the plugin
+ * NORMAL (wdth 80 / 800, .statement) is the content voice. Generated as utilities by the plugin
  * below (text-display-s, …), each setting --track so an optical right edge can cancel it.
  *
  * size: [min rem, base rem, slope, unit, max rem] → clamp(min, base + slope·unit, max). Every clamp
@@ -114,6 +114,10 @@ type Register = 'condensed' | 'normal'
 const DISPLAY: Record<string, { size: [number, number, number, 'vw' | 'svh', number]; leading: number; register: Register }> = {
   'display-s': { size: [1.375, 1, 1.5, 'vw', 2], leading: 1.05, register: 'normal' },
   'display-m': { size: [2.125, 1.25, 3.6, 'vw', 4], leading: 0.95, register: 'normal' },
+  // THE STATEMENT STEP (2026-12-11): 68 px at 390, 150 at 1440, 187 at 1920. Statements are then FITTED TO THE
+  // MEASURE (lib/fit.ts): this step is their size before the fit runs, and the fit's threshold (the fewest lines
+  // that reach at least this size). Card titles and the footer ticker stay on display-m: not statements.
+  'display-l': { size: [4.25, 2.34, 7.81, 'vw', 12], leading: 0.88, register: 'normal' },
   chapter: { size: [3.5, 1.25, 9, 'vw', 9.5], leading: 0.8, register: 'condensed' },
   // HERO DUALITY (BY DAY / BY NIGHT): one line each from sm; below sm each phrase stacks on two lines
   // (BY / DAY) at a size set by the longest word, NIGHT. Two tokens, one step.
@@ -292,9 +296,9 @@ const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
 
 /**
  * DAY palette: cool off-white, near-black ink, one signal accent (amp-glow red-orange).
- * Type: two faces. Archivo (variable width axis: condensed 900 for structure, normal 800 for
- * statements, normal for body; see DISPLAY) and JetBrains Mono (labels, numbers, and the single
- * accent word per statement). Minimum size anywhere is 14px.
+ * Type: two faces. Archivo (variable width axis: condensed 62/900 for structure, 80/800 for statements
+ * and their accent word, normal for body; see DISPLAY) and JetBrains Mono (labels, numbers and chrome
+ * only). Minimum size anywhere is 14px.
  */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -413,15 +417,15 @@ export default {
         )
       }
       addComponents({
-        // A statement: the CONTENT voice. Archivo at normal width (wdth 100) / 800, caps. Was wdth 125: at
-        // the far end of the axis from the chapter register it read as a second typeface (specimens,
-        // typography pass 2026-12-08). Size and tracking come from text-display-s / -m.
+        // A statement: the CONTENT voice. Archivo wdth 80 / 800, caps (2026-12-11, from in-situ specimens: 100
+        // read as a stock bold grotesque, 62-70 merged with the 62/900 chapter titles; 80 sits with them
+        // without merging). Was 125, then 100. Size and tracking come from text-display-s / -m / -l.
         '.statement': {
           overflowWrap: 'anywhere',
           hyphens: 'auto',
           fontFamily: 'Archivo, system-ui, sans-serif',
           fontWeight: '800',
-          fontStretch: '100%',
+          fontStretch: '80%',
           textTransform: 'uppercase',
         },
         // Chapter titles, the duality and the alias: the STRUCTURAL voice, the condensed end of the axis.
@@ -438,12 +442,13 @@ export default {
           textTransform: 'uppercase',
           textWrap: 'balance',
         },
-        // The one accent word per statement: mono, signal.
+        // The one accent word per statement: the statement's own Archivo 80/800, COLOUR carries it (2026-12-11).
+        // Mono at 150 px read as a second typeface, not an emphasis; mono is the label and chrome voice only.
         '.accent-word': {
-          fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-          fontWeight: '500',
-          fontStretch: '100%',
-          letterSpacing: '-0.06em',
+          fontFamily: 'Archivo, system-ui, sans-serif',
+          fontWeight: '800',
+          fontStretch: '80%',
+          letterSpacing: 'inherit',
         },
         // NIGHT scanlines: 1px of black at 22% every 3px, one static overlay (the CRT treatment, nothing else)
         '.crt-scanlines': { backgroundImage: `repeating-linear-gradient(to bottom, ${SCANLINE} 0 1px, transparent 1px 3px)` },

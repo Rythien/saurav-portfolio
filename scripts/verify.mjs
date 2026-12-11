@@ -45,11 +45,16 @@ try {
   else {
     for (const engine of ENGINES) {
       const env = { ENGINE: engine }
+      // Real clicks FIRST, in both engines. Last in a nine-minute pass on a low-memory machine, its browser was
+      // the one starved (Page crashed: Firefox three times, then Edge); first, it runs before anything else
+      // has used the memory.
+      const clicksFirst = true
+      if (clicksFirst) run(`[${engine}] real clicks`, process.execPath, ['scripts/click-check.cjs', BASE], env)
       run(`[${engine}] rendered contrast`, process.execPath, ['scripts/check-contrast-dom.cjs', BASE], env)
       run(`[${engine}] A2 choreography`, process.execPath, ['scripts/check-a2.cjs', shots, BASE], env)
       run(`[${engine}] pin boundary`, process.execPath, ['scripts/check-pin.cjs', BASE], env)
       run(`[${engine}] photo system`, process.execPath, ['scripts/check-photos.cjs', BASE], env)
-      run(`[${engine}] real clicks`, process.execPath, ['scripts/click-check.cjs', BASE], env)
+      if (!clicksFirst) run(`[${engine}] real clicks`, process.execPath, ['scripts/click-check.cjs', BASE], env)
     }
   }
 } finally {

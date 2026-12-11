@@ -3,6 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Fragment, useLayoutEffect, useRef, type ElementType } from 'react'
 import { DUR, EASE, SCROLL_FX, STAGGER, prefersReducedMotion } from '../lib/motion'
 import { inkL } from '../lib/ink'
+import { registerFit } from '../lib/fit'
 
 type StatementProps = {
   /** Text with exactly one [accent], a word or a phrase: "Featured [projects]." or "… and [find out]." */
@@ -12,6 +13,8 @@ type StatementProps = {
   className?: string
   /** Reveal word by word when the heading reaches 75% of the viewport. */
   reveal?: boolean
+  /** Size to the measure (lib/fit.ts): the longest line spans the column. The statement steps only. */
+  fit?: boolean
 }
 
 /**
@@ -50,12 +53,13 @@ function groups(words: [string, string, string][]): number[][] {
 }
 
 /**
- * A statement heading: the content voice (Archivo normal width, 800, caps), one mono accent word.
+ * A statement heading: the content voice (Archivo wdth 80 / 800, caps), one accent word in signal colour.
  * Reveal: each word rises out of its own mask, staggered, once, at SCROLL_FX.headingStart.
  * Reduced motion: a plain fade.
  */
-export default function Statement({ text, as: Tag = 'h2', id, className, reveal = true }: StatementProps) {
+export default function Statement({ text, as: Tag = 'h2', id, className, reveal = true, fit = false }: StatementProps) {
   const ref = useRef<HTMLElement>(null)
+  useLayoutEffect(() => (fit ? registerFit(ref.current!) : undefined), [fit, text])
   const words = accentWords(text)
 
   useLayoutEffect(() => {
@@ -84,7 +88,7 @@ export default function Statement({ text, as: Tag = 'h2', id, className, reveal 
   }, [reveal, text])
 
   return (
-    <Tag ref={ref} id={id} className={`statement ${className ?? ''}`} {...inkL(text)}>
+    <Tag ref={ref} id={id} data-fit={fit ? '' : undefined} className={`statement ${fit ? '[text-wrap:balance] ' : ''}${className ?? ''}`} {...inkL(text)}>
       {groups(words).map((g, gi, all) => {
         const masks = g.map((i, k) => {
           const [pre, acc, post] = words[i]
@@ -131,14 +135,15 @@ export function SectionHead({
   headingId: string
   aside?: string
 }) {
+  // two columns from lg only: at md the statement (display-l) would break words beside a 22rem aside
   return (
-    <div className="grid gap-6 border-b border-rule pb-8 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-end md:gap-10 md:pb-12">
+    <div className="grid gap-6 border-b border-rule pb-8 md:pb-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-end lg:gap-10">
       <div className="min-w-0">
         <p className="label mb-5 flex items-center gap-3 text-ink md:mb-7">
           <span aria-hidden className="h-2 w-2 rounded-full bg-signal" />
           {label}
         </p>
-        <Statement id={headingId} text={heading} className="text-display-m text-ink" />
+        <Statement id={headingId} text={heading} fit className="text-display-l text-ink" />
       </div>
       {aside && <p className="text-body-l text-ink-2">{aside}</p>}
     </div>

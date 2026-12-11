@@ -6,10 +6,9 @@ import type { Photo } from '../photos'
 /**
  * A PLATE: one large photo behind a chapter's statement, at most one per chapter.
  *
- * About 40% of the viewport width (55% below md), in the source's own orientation. As it approaches
- * it scales 0.85 → 1, reaching 1 as its centre reaches the viewport's centre; it moves at 0.9×
- * scroll, so the statement's display type overtakes it (PHOTO.plate, lib/parallax.ts). Scale only:
- * no fade, no blur, no scrim, no shadow.
+ * 46% of the viewport width (PHOTO.plate.width, measured from the reference), in the source's own
+ * orientation, at ONE size throughout: no scale. It moves at 0.9× scroll, so the statement's display type
+ * overtakes it (lib/parallax.ts). Translation only: no scale, fade, blur, scrim or shadow.
  *
  * WHERE IT SITS: beside its statement, never crossing it. Every placement where the type crossed a plate,
  * even at its outer fifth, failed the rendered-pixel grade (scripts/check-contrast-dom.cjs: 3:1 against
@@ -19,7 +18,7 @@ import type { Photo } from '../photos'
  *   beside: right-aligned in the column, a gap clear of the longest line, when the column holds it;
  *   below:  otherwise (and always below md), right-aligned, under the statement by the drift's worst
  *           approach, (1/0.9 − 1) × (half a viewport + half the plate), so the two never touch.
- * The plate still moves at 0.9× and scales in, so the type visibly outruns it: alongside, not over it.
+ * The plate still moves at 0.9×, so the type visibly outruns it: alongside, not over it.
  *
  * Body copy and section headings never overlap media: the plate is in a row of its own, below any
  * heading. The row pads itself to hold the plate (and its drift), so the layer never clips it.
@@ -28,7 +27,7 @@ const MARGIN = 32 // px kept between the plate and its row's edges, inside the l
 const GAP = 32 // px between the statement's longest line and a plate beside it
 
 export default function PlateRow({ plate: photo, children }: { plate: Photo; children: ReactNode }) {
-  const { wrap, el } = useDrift(PHOTO.plate.rate, PHOTO.plate.scaleFrom)
+  const { wrap, el } = useDrift(PHOTO.plate.rate)
   const row = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLDivElement>(null)
 
@@ -40,9 +39,11 @@ export default function PlateRow({ plate: photo, children }: { plate: Photo; chi
     const layout = () => {
       const aspect = parseFloat(r.dataset.aspect!) // h / w of the source (data-*, so a search can swap photos live)
       const vw = document.documentElement.clientWidth
-      const wide = matchMedia('(min-width: 768px)').matches
-      const pad = matchMedia('(min-width: 1280px)').matches ? 56 : wide ? 40 : 20
-      const pw = Math.round(wide ? Math.min(0.4 * vw, 720) : 0.55 * vw)
+      // one boundary with the section heads' two columns: 1024. Below it the plate is 80vw, stacked under the
+      // statement (at 46vw a phone plate is chip-sized, and there is no room beside the type)
+      const wide = matchMedia('(min-width: 1024px)').matches
+      const pad = matchMedia('(min-width: 1280px)').matches ? 56 : matchMedia('(min-width: 768px)').matches ? 40 : 20
+      const pw = Math.round((wide ? PHOTO.plate.width : PHOTO.plate.widthStacked) * vw)
       const ph = Math.round(pw * aspect)
       const rr = r.getBoundingClientRect()
       // the statement's line boxes at REST: the word masks (components/Statement.tsx), never the rising words

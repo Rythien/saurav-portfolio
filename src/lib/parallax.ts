@@ -14,24 +14,19 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
  * An element moving at `rate` sits at its rest position when its centre is at the viewport's
  * centre, and is offset by (1 − rate) × (its distance from there) otherwise. Below 1 it lags.
  *
- * Writes go through gsap.quickSetter, one per property: y, and scaleX and scaleY for plates.
- * quickSetter silently ignores shorthands, and `scale` is one (it never wrote; the check caught it).
+ * Writes go through gsap.quickSetter, y only (quickSetter silently ignores shorthands: set one
+ * property per setter). Nothing scales.
  * force3D keeps them translate3d / compositor-only.
  */
 
 type Item = {
   wrap: HTMLElement
   rate: number
-  /** Plates only: scale at entry; 1 once the centre reaches the viewport centre. */
-  scaleFrom?: number
   setY: (v: number) => void
-  setScaleX?: (v: number) => void
-  setScaleY?: (v: number) => void
   /** Document-space centre and half height of the rest box (measured). */
   c: number
   half: number
   lastY: number
-  lastS: number
 }
 
 const items: Item[] = []
@@ -48,7 +43,6 @@ function measure() {
     it.c = r.top + y + r.height / 2
     it.half = r.height / 2
     it.lastY = NaN
-    it.lastS = NaN
   }
   measured = true
 }
@@ -62,20 +56,16 @@ function listen() {
 }
 
 /** Register a drifting element (the child of `wrap` that receives the transforms). Returns cleanup. */
-export function registerDrift(wrap: HTMLElement, el: HTMLElement, rate: number, scaleFrom?: number) {
+export function registerDrift(wrap: HTMLElement, el: HTMLElement, rate: number) {
   listen()
-  gsap.set(el, { x: 0, y: 0, scale: scaleFrom ?? 1, force3D: true, transformOrigin: '50% 50%' })
+  gsap.set(el, { x: 0, y: 0, force3D: true })
   const it: Item = {
     wrap,
     rate,
-    scaleFrom,
     setY: gsap.quickSetter(el, 'y', 'px') as (v: number) => void,
-    setScaleX: scaleFrom === undefined ? undefined : (gsap.quickSetter(el, 'scaleX') as (v: number) => void),
-    setScaleY: scaleFrom === undefined ? undefined : (gsap.quickSetter(el, 'scaleY') as (v: number) => void),
     c: NaN,
     half: 0,
     lastY: NaN,
-    lastS: NaN,
   }
   items.push(it)
   measured = false
@@ -103,15 +93,6 @@ export function updateDrift() {
     if (!(Math.abs(y - it.lastY) <= 0.05)) {
       it.setY(y)
       it.lastY = y
-    }
-    if (it.setScaleX) {
-      const p = Math.min(1, Math.max(0, 1 + d / reach)) // 0 entering at the bottom edge → 1 at the centre
-      const s = it.scaleFrom! + (1 - it.scaleFrom!) * p
-      if (!(Math.abs(s - it.lastS) <= 0.0005)) {
-        it.setScaleX(s)
-        it.setScaleY!(s)
-        it.lastS = s
-      }
     }
   }
 }

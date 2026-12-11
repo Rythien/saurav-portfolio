@@ -4,17 +4,17 @@ import { registerDrift } from './parallax'
 
 /**
  * Wire a Plate or Chip: `wrap` is its static rest box, `el` the element that moves.
- * Full motion: registered with the drift pass (lib/parallax.ts) at `rate`, scaling from `scaleFrom`.
- * Reduced motion: nothing moves at a rate different from the page and nothing scales; it sits at its
+ * Full motion: registered with the drift pass (lib/parallax.ts) at `rate`, translation only.
+ * Reduced motion: nothing moves at a rate different from the page; it sits at its
  * final position and size and fades in once, on arrival.
  */
-export function useDrift(rate: number, scaleFrom?: number) {
+export function useDrift(rate: number) {
   const wrap = useRef<HTMLDivElement>(null)
   const el = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const w = wrap.current!
     const e = el.current!
-    if (!prefersReducedMotion()) return registerDrift(w, e, rate, scaleFrom)
+    if (!prefersReducedMotion()) return registerDrift(w, e, rate)
     e.style.opacity = '0'
     e.style.transition = `opacity ${PHOTO.fade}s linear`
     const io = new IntersectionObserver(
@@ -27,6 +27,6 @@ export function useDrift(rate: number, scaleFrom?: number) {
     )
     io.observe(w)
     return () => io.disconnect()
-  }, [rate, scaleFrom])
+  }, [rate])
   return { wrap, el }
 }

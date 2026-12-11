@@ -6,7 +6,7 @@ import type { Photo } from '../photos'
 /**
  * A CHIP: a small photo in a mount, in a chapter's margin. 2–4 per chapter, never in the text column.
  *
- * 150–210 px. A 2 px border in the surface's ink with a visible gap before the image, like a slide
+ * 180–260 px. A 2 px border in the surface's ink with a visible gap before the image, like a slide
  * mount. It drifts at 0.75× scroll (PHOTO.chip, lib/parallax.ts), so it visibly lags the page.
  * Square crops from the centre (or from `crop`, for a source with baked-in borders).
  *
@@ -14,7 +14,7 @@ import type { Photo } from '../photos'
  */
 export type ChipSpec = {
   photo: Photo
-  /** Outer size, CSS px (150–210). */
+  /** Outer size, CSS px (180–260). */
   size: number
   /** Left edge as a fraction of the page column's width (0 = its left edge, 1 = its right edge). */
   x: number
