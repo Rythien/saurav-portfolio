@@ -16,9 +16,9 @@ export default function PhotoBand() {
         pxPerSecond={TICKER.photoPxPerSecond}
         separators={false}
         itemClassName="px-2 md:px-2.5"
-        items={MARQUEE_IMAGES.map((src) => (
+        items={MARQUEE_IMAGES.map((src, i) => (
           <img
-            key={src}
+            key={`${i}-${src}`}
             src={src}
             alt=""
             loading="lazy"

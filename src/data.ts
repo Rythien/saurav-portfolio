@@ -8,15 +8,13 @@ const u = (id: string, w = 1600) => `https://images.unsplash.com/photo-${id}?aut
 /** Hero card: polished IG portrait. */
 export const HERO_IMAGE = IG.portrait
 
-/** Marquee: guitar/music shots lead, then lifestyle. */
-export const MARQUEE_IMAGES = [
-  IG.guitarNeonRoom,
-  IG.guitarPurpleLeds,
-  IG.guitarHandsWood,
-  IG.waterfront,
-  IG.guitarKitchen,
-  IG.portrait,
-]
+/**
+ * The photo band (chapter 03): the guitar shots that are not plates. portrait, neonRoom and waterfront
+ * are plates now (photos.ts), one job per photo. Three photos, run twice: the Ticker loops by one copy
+ * of its items, so a copy must stay wider than the screen (6 tiles, as before) or the loop shows a gap.
+ */
+const BAND = [IG.guitarPurpleLeds, IG.guitarHandsWood, IG.guitarKitchen]
+export const MARQUEE_IMAGES = [...BAND, ...BAND]
 
 /** About: strongest music shot. */
 export const ABOUT_IMAGE = IG.guitarNeonRoom

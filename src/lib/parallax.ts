@@ -39,8 +39,6 @@ const items: Item[] = []
 if (import.meta.env.DEV && typeof window !== 'undefined') Object.assign(window, { __drift: items })
 let vh = typeof window === 'undefined' ? 0 : window.innerHeight
 let measured = false
-/** Temporary measurement switch (?noparallax): rest positions, no per-frame writes. For the gate's on/off comparison. */
-const off = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noparallax')
 
 function measure() {
   vh = window.innerHeight
@@ -89,7 +87,7 @@ export function registerDrift(wrap: HTMLElement, el: HTMLElement, rate: number, 
 
 /** The per-frame pass. Called from the Lenis ticker (lib/scroll.ts). */
 export function updateDrift() {
-  if (off || !items.length) return
+  if (!items.length) return
   if (!measured) measure()
   const mid = window.scrollY + vh / 2
   for (let i = 0; i < items.length; i++) {

@@ -30,8 +30,8 @@ const Night = lazy(() => import('./night/Night'))
  * needs a clear zone of its size plus ~340–390 px of height. Positions are inside the zones that are
  * clear at 1280, 1440 AND 1920 (text, media, rules); scripts/check-photos.cjs asserts the result.
  *
- * Chapters 01 and 03 have NO such zone: the Education layer is ruled and dense, and 03's head layer is
- * 728 px with the band in its lower 450. They carry no chips until space is made for them (open decision).
+ * Chapters 01 and 03 carry NO chips, deliberately (decided 2026-12-11): the Education layer is dense and
+ * ruled, and 03 has the band. scripts/check-photos.cjs names the gap on every run.
  */
 const CHIPS: Record<string, ChipSpec[]> = {
   /** 02 BY DAY, the paper About layer: right of the chapter title and the about statement, above the rule. */
