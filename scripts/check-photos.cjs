@@ -60,7 +60,7 @@ function collisions(GAP) {
   const chrome = [...document.querySelectorAll('[data-chrome-label], .wordmark-on-rail, [data-tick]')]
     .map((e) => e.getBoundingClientRect())
     .filter(onScreen)
-  const spineRule = [...document.querySelectorAll('[data-tick]')].map((t) => t.parentElement.getBoundingClientRect()).filter((r) => r.width > 0)[0]
+  const spineRule = [...document.querySelectorAll('[data-tick-track]')].map((t) => t.parentElement.getBoundingClientRect()).filter((r) => r.width > 0)[0]
 
   for (const layer of document.querySelectorAll('[data-layer]')) {
     const body = layer.querySelector('[data-layer-body]')

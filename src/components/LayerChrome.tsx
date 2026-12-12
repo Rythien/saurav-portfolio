@@ -38,15 +38,18 @@ export default function LayerChrome({ playhead = true }: { playhead?: boolean })
   const ref = useRef<HTMLDivElement>(null)
   const ch = useCurrentChapter()
 
-  useLayoutEffect(() => registerSpine([...ref.current!.querySelectorAll<HTMLElement>('[data-tick]')]), [])
+  useLayoutEffect(() => registerSpine(ref.current!.querySelector<HTMLElement>('[data-tick-track]')!, [...ref.current!.querySelectorAll<HTMLElement>('[data-tick]')]), [])
 
   return (
     <div ref={ref} aria-hidden className="pointer-events-none">
       {/* rule + chapter ticks */}
       <div className="fixed bottom-4 left-rail top-[calc(var(--header-h)+1rem)] z-[1] hidden w-px bg-ink/30 md:block">
-        {CHAPTERS.map((c) => (
-          <span key={c.n} data-tick className="absolute -left-1 top-0 h-px w-[9px] bg-ink" />
-        ))}
+        {/* one track per copy moves with the scroll; each tick rests in it at its chapter's start (lib/spine.ts) */}
+        <span data-tick-track className="absolute left-0 top-0">
+          {CHAPTERS.map((c) => (
+            <span key={c.n} data-tick className="absolute -left-1 top-0 h-px w-[9px] bg-ink" />
+          ))}
+        </span>
       </div>
       {/* playhead on the heading-reveal line, with the current chapter */}
       <div className="fixed left-rail top-[75svh] z-[1] hidden md:block">

@@ -14,13 +14,16 @@ import { SCROLL_FX } from './motion'
  *
  * Each layer draws its own copy (components/LayerChrome.tsx), clipped by its wipe, so the
  * spine always uses the tokens of the surface it is drawn on. This module is their shared
- * clock: per frame it only moves tick transforms (from gsap.ticker, the Lenis loop); chapter
- * starts are measured on ScrollTrigger refresh. React hears only chapter CHANGES.
+ * clock: per frame it moves ONE transform per copy, the track that carries the four ticks (from
+ * gsap.ticker, the Lenis loop). Each tick sits in its track at its chapter's document position, written
+ * only when chapter starts are measured (ScrollTrigger refresh, resize). Writing each tick every frame
+ * cost ~20,000 inline-style writes a second across the ~27 copies (docs/performance.md).
+ * React hears only chapter CHANGES.
  */
 
 export const PLAYHEAD = parseFloat(SCROLL_FX.headingStart.split(' ')[1]) / 100 // 'top 75%' → 0.75
 
-type Copy = { setters: ((v: number) => void)[] }
+type Copy = { setTrack: (v: number) => void; setTicks: ((v: number) => void)[] }
 const copies = new Set<Copy>()
 let starts: number[] = CHAPTERS.map(() => NaN)
 let current = 0
@@ -35,6 +38,8 @@ function measure() {
     const el = document.querySelector(c.anchor)
     return el ? el.getBoundingClientRect().top + y : NaN
   })
+  // an unmeasured chapter's tick goes far off screen, whatever the scroll
+  for (const c of copies) c.setTicks.forEach((set, i) => set(Number.isFinite(starts[i]) ? starts[i] : -1e6))
   lastY = NaN
 }
 
@@ -53,12 +58,15 @@ function tick() {
     current = idx
     listeners.forEach((fn) => fn())
   }
-  for (const c of copies) c.setters.forEach((set, i) => set(Number.isFinite(starts[i]) ? starts[i] - y : -9999))
+  for (const c of copies) c.setTrack(-y)
 }
 
-/** A LayerChrome copy registers its tick elements; returns an unregister. */
-export function registerSpine(ticks: HTMLElement[]) {
-  const copy: Copy = { setters: ticks.map((t) => gsap.quickSetter(t, 'y', 'px') as (v: number) => void) }
+/** A LayerChrome copy registers its tick track and the ticks inside it; returns an unregister. */
+export function registerSpine(track: HTMLElement, ticks: HTMLElement[]) {
+  const copy: Copy = {
+    setTrack: gsap.quickSetter(track, 'y', 'px') as (v: number) => void,
+    setTicks: ticks.map((t) => gsap.quickSetter(t, 'y', 'px') as (v: number) => void),
+  }
   copies.add(copy)
   if (!running) {
     running = true
