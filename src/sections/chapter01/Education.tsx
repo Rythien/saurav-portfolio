@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { SectionHead } from '../../components/Statement'
 import { inkL } from '../../lib/ink'
 import { PROFILE } from '../../profile'
+import { mountWidth } from '../../components/Chip'
 
 /**
  * Chapter 01, Groundwork: his education, on the slate surface (body copy allowed).
@@ -30,13 +32,19 @@ export default function Education() {
             ))}
           </ol>
 
-          <figure className="min-w-0 max-w-sm">
-            <img
-              src={PROFILE.graduationPhoto}
-              alt={`${PROFILE.firstName} at his Kaplan Business School graduation`}
-              loading="lazy"
-              className="aspect-[4/5] w-full object-cover"
-            />
+          {/* chip-sized, in a mount (components/Chip.tsx): one plate per chapter, the rest are chips */}
+          <figure
+            className="min-w-0 [--w:var(--w-sm)] lg:[--w:var(--w-lg)]"
+            style={{ '--w-sm': mountWidth(0.17), '--w-lg': '17vw' } as CSSProperties}
+          >
+            <div data-mount="" className="mount w-[var(--w)]">
+              <img
+                src={PROFILE.graduationPhoto}
+                alt={`${PROFILE.firstName} at his Kaplan Business School graduation`}
+                loading="lazy"
+                className="block aspect-[4/5] w-full object-cover"
+              />
+            </div>
             <figcaption className="label mt-3 text-ink">Kaplan Business School</figcaption>
           </figure>
         </div>

@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { SectionHead } from '../components/Statement'
 import { PROFILE } from '../profile'
 import { ABOUT_IMAGE } from '../data'
+import { mountWidth } from '../components/Chip'
 
 /**
  * About. Every media block owns its grid cell; captions sit below images, never on them.
@@ -12,14 +14,20 @@ export default function AboutSection() {
       <div data-skew className="page-pad mx-auto max-w-page">
         <SectionHead label="About" headingId="about-heading" heading="Listen closely, find the [signal]." />
 
-        <div className="mt-12 grid gap-12 md:mt-16 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
-          <figure className="min-w-0">
-            <img
-              src={ABOUT_IMAGE}
-              alt={`${PROFILE.firstName} playing guitar under neon lights`}
-              loading="lazy"
-              className="aspect-[4/5] w-full object-cover"
-            />
+        <div className="mt-12 grid gap-12 md:mt-16 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-16">
+          {/* chip-sized, in a mount (components/Chip.tsx): one plate per chapter, the rest are chips */}
+          <figure
+            className="min-w-0 [--w:var(--w-sm)] lg:[--w:var(--w-lg)]"
+            style={{ '--w-sm': mountWidth(0.18), '--w-lg': '18vw' } as CSSProperties}
+          >
+            <div data-mount="" className="mount w-[var(--w)]">
+              <img
+                src={ABOUT_IMAGE}
+                alt={`${PROFILE.firstName} playing guitar under neon lights`}
+                loading="lazy"
+                className="block aspect-[4/5] w-full object-cover"
+              />
+            </div>
             <figcaption className="label mt-3 text-ink">{PROFILE.socials.instagramHandle}</figcaption>
           </figure>
 

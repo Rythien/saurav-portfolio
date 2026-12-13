@@ -39,8 +39,7 @@ export function rampFor(Z: number, dir: 'to bottom' | 'to right' = 'to bottom') 
   const zEff = Z * (1 - TEAR.margin)
   const full = BAND - 2 - TEAR.margin * Z
   const reach = Math.max(1, TEAR.tail) * zEff
-  const R = (d: number) =>
-    Math.max(d < zEff ? Math.pow(1 - d / zEff, TEAR.rampK) : 0, TEAR.tailH * Math.max(0, 1 - d / (TEAR.tail * zEff)))
+  const R = (d: number) => Math.max(d < zEff ? Math.pow(1 - d / zEff, TEAR.rampK) : 0, TEAR.tailH * Math.max(0, 1 - d / (TEAR.tail * zEff)))
   const stops = Array.from({ length: 12 }, (_, i) => reach * Math.pow((11 - i) / 11, 1.6)).map(
     (d) => `rgb(0 ${(255 * R(d)).toFixed(1)} 0) ${(full - d).toFixed(1)}px`,
   )
@@ -53,10 +52,16 @@ const mod = (a: number, m: number) => ((a % m) + m) % m
  * The band's per-frame style for wipe progress p (0 < p < 1) of layer `index`, with the front
  * `inset` px below the layer's top. Returns [transform, backgroundImage, backgroundPosition].
  */
-export function bandFrame(p: number, inset: number, vh: number, index: number): [string, string, string] {
+export function bandFrame(
+  p: number,
+  inset: number,
+  vh: number,
+  index: number,
+  region: readonly [number, number] = TEAR.regions[index % TEAR.regions.length],
+): [string, string, string] {
   const Z = TEAR.zPeak * Math.pow(Math.sin(Math.PI * p), TEAR.shape)
   const travel = (1 - WIPE.startAt) * vh * p // how far the front has risen
-  const [rx, ry] = TEAR.regions[index % TEAR.regions.length]
+  const [rx, ry] = region
   // in the viewport the field moves drift·travel and the band −travel, so in band coordinates the
   // tile origin moves (drift_x, 1 + drift_y)·travel; kept in (−tile, 0] so the repeat covers the band
   const ox = mod(TEAR.drift[0] * travel - rx, TILE_W) - TILE_W
@@ -100,13 +105,22 @@ export function curtain(Z: number) {
 export const curtainTile = (ax: number, ay: number, s: number) =>
   `0 0, ${(mod(ax - s, TILE_W) - TILE_W).toFixed(1)}px ${(mod(ay, TILE_H) - TILE_H).toFixed(1)}px`
 
-/** `url(#…)` of the filter that paints the torn zone in the given surface colour (RGB channels, "r g b"). */
-export function filterFor(channels: string) {
-  const key = channels.trim().replace(/\s+/g, '-')
+/**
+ * `url(#…)` of the filter that paints the torn zone in the given surface colour (RGB channels, "r g b").
+ * `inverse`: the complement, filled where ramp + noise < 1, i.e. everywhere the tear has NOT reached.
+ * An opener layer (Layer `reveal`) shows its whole body, type included, through the band's height and
+ * covers it with the inverse band in the PREVIOUS surface's colour: the incoming layer's content then
+ * appears exactly through the torn shape, islands and all. Same field, same ramp, same threshold.
+ */
+export function filterFor(channels: string, inverse = false) {
+  const key = channels.trim().replace(/\s+/g, '-') + (inverse ? '-inv' : '')
   let id = filters.get(key)
   if (id) return id
   id = `tear-${key}`
-  const [r, g, b] = channels.trim().split(/\s+/).map((n) => (Number(n) / 255).toFixed(4))
+  const [r, g, b] = channels
+    .trim()
+    .split(/\s+/)
+    .map((n) => (Number(n) / 255).toFixed(4))
   let svg: Element | null = document.getElementById('tear-filters')
   if (!svg) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -121,7 +135,7 @@ export function filterFor(channels: string) {
   svg.insertAdjacentHTML(
     'beforeend',
     `<filter id="${id}" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">` +
-      `<feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  1 1 0 0 -0.5"/>` +
+      `<feColorMatrix type="matrix" values="0 0 0 0 ${r}  0 0 0 0 ${g}  0 0 0 0 ${b}  ${inverse ? '-1 -1 0 0 1.5' : '1 1 0 0 -0.5'}"/>` +
       `<feComponentTransfer><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer></filter>`,
   )
   id = `url(#${id})`

@@ -15,7 +15,7 @@ import NightSet from './sections/chapters/NightSet'
 import Layer from './components/Layer'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
-import { Chips, type ChipSpec } from './components/Chip'
+import { ChipRow, type ChipSpec } from './components/Chip'
 import { PHOTOS, PLATES } from './photos'
 import { scrollState } from './lib/scroll'
 import { useVelocitySkew } from './lib/useVelocitySkew'
@@ -24,20 +24,22 @@ import { useVelocitySkew } from './lib/useVelocitySkew'
 const Night = lazy(() => import('./night/Night'))
 
 /**
- * CHIPS (components/Chip.tsx): 180–260 px, varied. x is the left edge as a fraction of the page column, y
- * the top as a fraction of the layer. A chip at 0.75× peaks at ±(1/0.75 − 1) × (half a viewport + half its
- * size), ±217 px for 260 at 900 tall, so it needs its size plus ~400–440 px of clear height. Every position
- * is inside a zone clear of text, media and rules at 1280, 1440 AND 1920; scripts/check-photos.cjs asserts it.
- *
- * Where 180 does not fit (2026-12-11, named on every check run): chapter 03 (the band), Services, and
- * chapter 04 (MAKE IT HIT at the large statement size takes the Contact layer's flanks). No LEFT margin
- * holds 180 anywhere, so both chips sit on the right, two chapters apart; alternation is not possible.
+ * CHIPS (components/Chip.tsx): framed thumbnails, 15-20vw, in rows of their own between blocks (they take
+ * layout space, so they never cover text). size is the vw fraction, x the left edge across the column's
+ * free width, y the stagger as a fraction of the row's largest chip. Every non-plate photo is a chip,
+ * once each: the dominant class is limited by the photos there are (chapter 03 has none: its band already
+ * carries p04, p06 and p07). The two content figures (Education, About) are mounted at chip size too.
  */
 const CHIPS: Record<string, ChipSpec[]> = {
-  /** 01 GROUNDWORK, the Education layer: right of its statement, above the degree rows. */
-  groundwork: [{ photo: PHOTOS.purpleLeds, size: 220, x: 0.9, y: 0.18 }],
-  /** 02 BY DAY, the paper About layer: right of the chapter title and the about statement. */
-  byDay: [{ photo: PHOTOS.kitchen, size: 260, x: 0.93, y: 0.22 }],
+  /** 01 GROUNDWORK, after the degrees, on black: paper mounts. */
+  groundwork: [
+    { photo: PHOTOS.purpleLeds, size: 0.17, x: 0.12, y: 0 },
+    { photo: PHOTOS.letterbox, size: 0.15, x: 0.78, y: 0.55 },
+  ],
+  /** 02 BY DAY, between the chapter title and About, on paper: ink mount. */
+  byDay: [{ photo: PHOTOS.kitchen, size: 0.2, x: 0.7, y: 0 }],
+  /** 04 AFTER HOURS, after Contact, on paper: ink mount. */
+  afterHours: [{ photo: PHOTOS.handsWood, size: 0.18, x: 0.2, y: 0 }],
 }
 
 const isNight = () => location.hash === '#night'
@@ -52,12 +54,12 @@ function Day() {
         {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → slate. docs/section-map.md */}
         {/* the hero is two layers: paper (BY DAY) and night (BY NIGHT, entered by its own static tear) */}
         <HeroSection />
-        <Layer as="div" surface="red">
+        <Layer as="div" surface="red" reveal={0}>
           <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." plate={PLATES.groundwork} />
         </Layer>
         <Layer as="div" surface="slate">
-          <Chips chips={CHIPS.groundwork} />
           <Education />
+          <ChipRow chips={CHIPS.groundwork} />
         </Layer>
         {/*
           Chapters 02-04: PAPER IS THE REST STATE, punctuated by TWO colours. Each chapter opens on
@@ -66,9 +68,9 @@ function Day() {
           to paper. Chapter 04 has no slate detail: it closes into night instead.
         */}
         {/* CHAPTER 02 · BY DAY: the role, the about text, the toolkit. Closes on subRole's first clause */}
-        <Layer as="div" surface="paper">
-          <Chips chips={CHIPS.byDay} />
+        <Layer as="div" surface="paper" reveal={1}>
           <ChapterHead index={1} id="by-day" />
+          <ChipRow chips={CHIPS.byDay} />
           <AboutSection />
         </Layer>
         <Layer as="div" surface="slate">
@@ -78,7 +80,7 @@ function Day() {
           <RedStatement text="Securing [networks]." plate={PLATES.byDay} />
         </Layer>
         {/* CHAPTER 03 · BY NIGHT: his photos, then the work (the pinned track). Closes on subRole's second clause */}
-        <Layer as="div" surface="paper">
+        <Layer as="div" surface="paper" reveal={2}>
           <ChapterHead index={2} id="by-night" />
           <PhotoBand />
         </Layer>
@@ -90,12 +92,13 @@ function Day() {
         </Layer>
         {/* CHAPTER 04 · AFTER HOURS: the handoff on paper, one red statement (the whole heroTagline:
             a question, then the invitation), then night: NIGHT SET (the hand-off into the game) and the footer */}
-        <Layer as="div" surface="paper">
+        <Layer as="div" surface="paper" reveal={3}>
           <ChapterHead index={3} id="after-hours" />
           <ContactSection />
+          <ChipRow chips={CHIPS.afterHours} />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement fitViewport text={["Have you ever heard the silence spill its darkest secret?", "Stick around and [find out]."]} />
+          <RedStatement fitViewport text={['Have you ever heard the silence spill its darkest secret?', 'Stick around and [find out].']} />
         </Layer>
       </main>
       {/*

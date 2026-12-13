@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { WIPE, prefersReducedMotion } from './motion'
-import { bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
+import { TEAR, WIPE, prefersReducedMotion } from './motion'
+import { BAND, bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
 
 /**
  * SECTION-LAYER WIPE
@@ -26,6 +26,11 @@ import { bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
  * The front is torn, not straight (lib/tear.ts): a band per layer paints the ragged zone and its
  * islands ahead of the straight body clip, in the incoming surface's colour.
  *
+ * A chapter opener (data-layer-reveal, <Layer reveal>) is torn the other way round, so the incoming tear
+ * CARRIES the chapter's number and title: while the band is up, the body is clipped at the band's top and
+ * the band paints the inverse in the previous surface's colour, over the body. Its region of the tile is
+ * the chapter's own (TEAR.openerRegions). The chrome keeps the straight front (--front-clip, --under-clip).
+ *
  * Reduced motion: no wipe, no band; each section simply shows its own colour (clipped only to its own box), and the current
  * surface still switches (instantly) for the chrome.
  */
@@ -40,6 +45,12 @@ type LayerRec = {
   banded: boolean
   /** data-layer-still: never wiped in (its top is drawn by the layer itself; see <Layer still>) */
   still: boolean
+  /** data-layer-reveal: a chapter opener's region of the tile, or null (see <Layer reveal>) */
+  reveal: readonly [number, number] | null
+  /** the previous surface's chrome copy (a reveal layer clips it to above the front) */
+  underChrome: HTMLElement | null
+  /** last written --front-clip / --under-clip (reveal layers only) */
+  frontClip: string
 }
 
 const layers: LayerRec[] = []
@@ -57,7 +68,13 @@ let current: HTMLElement | null = null
 const FULL = 'inset(0px 0px 0px 0px)'
 
 const channelsToHex = (c: string) =>
-  '#' + c.trim().split(/\s+/).map((n) => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase()
+  '#' +
+  c
+    .trim()
+    .split(/\s+/)
+    .map((n) => Number(n).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()
 
 function headerBottom() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0
@@ -82,8 +99,12 @@ function measure() {
         u.hidden = false
       } else u.hidden = true
     }
-    // the band paints this layer's own surface colour
-    if (!reduce) l.band.style.filter = filterFor(getComputedStyle(l.body).getPropertyValue('--paper'))
+    // the band paints this layer's own surface colour; a reveal layer's, the inverse in the previous one's
+    if (!reduce)
+      l.band.style.filter =
+        l.reveal && prev
+          ? filterFor(getComputedStyle(prev.body).getPropertyValue('--paper'), true)
+          : filterFor(getComputedStyle(l.body).getPropertyValue('--paper'))
   })
   lastY = NaN // force the next tick to repaint
 }
@@ -113,22 +134,31 @@ function tick() {
     const wiped = !reduce && i > 0 && !l.still
     if (wiped) wipes++
     const top = l.top - y // layer top in the viewport
-    let clip = FULL
-    if (wiped) {
-      const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
-      // inset shrinks linearly from (1 - startAt)·vh to 0: front from viewport bottom to layer top
-      clip = p >= 1 ? FULL : `inset(${Math.round((1 - p) * (1 - WIPE.startAt) * vh)}px 0px 0px 0px)`
-    }
+    const p = wiped ? gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh)) : 1
+    // inset shrinks linearly from (1 - startAt)·vh to 0: front from viewport bottom to layer top
+    const inset = p >= 1 ? 0 : Math.round((1 - p) * (1 - WIPE.startAt) * vh)
+    const banded = wiped && !!noiseUrl() && p > 0 && p < 1
+    // a reveal layer's body shows from the band's top while the band is up (the band covers the rest)
+    const clip = p >= 1 ? FULL : `inset(${l.reveal && banded ? Math.max(0, inset - BAND + 2) : inset}px 0px 0px 0px)`
     if (clip !== l.clip) {
       l.clip = clip
       l.body.style.setProperty('--clip', clip)
     }
+    if (l.reveal) {
+      // the chrome changes at the straight front: the body's copy below it, the previous copy above it
+      const fc = p >= 1 ? '' : `${inset}`
+      if (fc !== l.frontClip) {
+        l.frontClip = fc
+        if (fc) l.body.style.setProperty('--front-clip', `inset(${fc}px 0px 0px 0px)`)
+        else l.body.style.removeProperty('--front-clip')
+        l.underChrome?.style.setProperty('--under-clip', fc ? `inset(0px 0px calc(100% - ${fc}px) 0px)` : 'inset(0px 0px 100% 0px)')
+      }
+    }
     // the torn zone ahead of the front, only while this layer is mid-wipe
     if (wiped && noiseUrl()) {
-      const p = gsap.utils.clamp(0, 1, (WIPE.startAt * vh - top) / (WIPE.span * vh))
-      const on = p > 0 && p < 1
+      const on = banded
       if (on) {
-        const [transform, image, position] = bandFrame(p, (1 - p) * (1 - WIPE.startAt) * vh, vh, wipes)
+        const [transform, image, position] = bandFrame(p, inset, vh, wipes, l.reveal ?? undefined)
         l.band.style.transform = transform
         l.band.style.backgroundImage = image
         l.band.style.backgroundPosition = position
@@ -139,7 +169,7 @@ function tick() {
       }
     }
     // the surface under the header: the last layer whose colour front has reached it
-    const front = top + parseFloat(clip.slice(6))
+    const front = top + inset
     // the chrome never adopts a statement-only surface (no labels on red): it keeps the last full one
     if (front <= head + 1 && getComputedStyle(l.body).getPropertyValue('--statement-only').trim() !== '1') cur = l
   }
@@ -151,7 +181,20 @@ export function registerLayer(el: HTMLElement) {
   const body = el.querySelector<HTMLElement>('[data-layer-body]')!
   const under = [...el.querySelectorAll<HTMLElement>(':scope > [data-layer-under]')]
   const band = el.querySelector<HTMLElement>('[data-layer-band]')!
-  const rec: LayerRec = { el, body, under, band, top: 0, clip: '', banded: false, still: el.hasAttribute('data-layer-still') }
+  const r = el.dataset.layerReveal
+  const rec: LayerRec = {
+    el,
+    body,
+    under,
+    band,
+    top: 0,
+    clip: '',
+    banded: false,
+    still: el.hasAttribute('data-layer-still'),
+    reveal: r === undefined ? null : TEAR.openerRegions[Number(r)],
+    underChrome: el.querySelector<HTMLElement>(':scope > [data-layer-under="chrome"]'),
+    frontClip: 'unset',
+  }
   layers.push(rec)
   if (!raf) {
     raf = true
@@ -170,6 +213,7 @@ export function registerLayer(el: HTMLElement) {
     const i = layers.indexOf(rec)
     if (i >= 0) layers.splice(i, 1)
     body.style.removeProperty('--clip')
+    body.style.removeProperty('--front-clip')
     if (current === el) current = null
     if (!layers.length && raf) {
       raf = false

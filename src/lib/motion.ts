@@ -185,6 +185,15 @@ export const TEAR = {
   heroSway: { amp: [24, 14], period: [23, 16], ampNarrow: [24, 10], narrowBelow: 768 },
   /** The hero phrases' torn reveal (BY DAY, BY NIGHT): a third region, clear of the hero band's and every wipe's. */
   textRegion: [1427, 863],
+  /** The chapter OPENERS' wipes (01-04, by chapter): the incoming tear carries the chapter's number and
+   *  title (Layer `reveal`, lib/wipe.ts). One region per chapter, clear of the cycling wipe regions above
+   *  (which would give 01 and 04 the same one) and of the hero's two. */
+  openerRegions: [
+    [1720, 300],
+    [240, 560],
+    [1090, 690],
+    [560, 120],
+  ],
 } as const
 
 /**
@@ -239,6 +248,11 @@ export const PHOTO = {
   chip: {
     /** Visibly slower than everything else: the lag IS the effect. Near 1 it reads as plain scrolling. */
     rate: 0.75,
+    /** Width as a fraction of the viewport, measured from the reference (2026-12-13): most of its photos are
+     *  framed thumbnails at 15-20% of the viewport. The DOMINANT photo class; the plate is the exception. */
+    width: [0.15, 0.2],
+    /** Below 1024 a chip is this many times its vw fraction (30-40vw): at 390, 15vw is a 58 px stamp. */
+    stackedScale: 2,
   },
   /** Reduced motion: the fade on arrival, seconds. */
   fade: 0.6,

@@ -61,6 +61,22 @@
 
 @layer components {
   /*
+   * THE MOUNT (chips and the mounted figures, components/Chip.tsx): a 3 px border in a colour that
+   * contrasts the surface, a visible gap, then the photo. Ink on paper; paper on black (slate and night,
+   * whose ink IS paper); paper on red, whose ink is near-black, so red reads its paper-coloured accent
+   * token. Signal: at most one mount on the page (.mount-signal), currently none.
+   */
+  .mount {
+    border: 3px solid rgb(var(--ink));
+    padding: 5px;
+  }
+  [data-layer][data-surface='red'] .mount {
+    border-color: rgb(var(--signal));
+  }
+  .mount-signal {
+    border-color: #e5370c;
+  }
+  /*
    * HIT LAYER RULE: anything that animates is never the click target.
    * An interactive element is `relative`, contains a `.hit` (absolute, inset 0, on top),
    * and its visual children sit in `.visual` (pointer-events: none).
