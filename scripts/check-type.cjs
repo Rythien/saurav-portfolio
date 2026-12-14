@@ -55,7 +55,14 @@ function measure() {
       }
     }
     // clipped words: a mask narrower than its word
-    for (const m of el.querySelectorAll('.overflow-clip')) if (m.scrollWidth > m.clientWidth + 1) broken.push(`clipped:${m.textContent.trim()}`)
+    // (the word's text box against its mask's box: Firefox's scrollWidth over-reports a narrow glyph, "I", by 4 px)
+    for (const m of el.querySelectorAll('.overflow-clip')) {
+      const r = document.createRange()
+      r.selectNodeContents(m)
+      const t = r.getBoundingClientRect()
+      const b = m.getBoundingClientRect()
+      if (t.left < b.left - 1 || t.right > b.right + 1) broken.push(`clipped:${m.textContent.trim()}`)
+    }
     // lines: word rects whose tops are within half an em are one line
     const lines = []
     for (const b of boxes.sort((a, c) => a.top - c.top)) {
