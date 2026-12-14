@@ -22,7 +22,7 @@ export const PHOTOS = {
   letterbox: { src: IG.guitarLetterbox, w: 360, h: 640, alt: '', crop: [67, 228, 206, 230] },
   /** p04: guitar, kitchen, face out of frame. */
   kitchen: { src: IG.guitarKitchen, w: 640, h: 360, alt: '' },
-  /** p05: the neon room. The strongest music shot. */
+  /** p05: the neon room. The strongest music shot: chapter 03's plate, and nothing else on the page. */
   neonRoom: { src: IG.guitarNeonRoom, w: 640, h: 360, alt: '' },
   /** p06: purple LEDs, head down over the neck. */
   purpleLeds: { src: IG.guitarPurpleLeds, w: 360, h: 640, alt: '' },

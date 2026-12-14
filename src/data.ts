@@ -1,4 +1,5 @@
 import { IG } from './media'
+import { PHOTOS } from './photos'
 import gth1 from './assets/projects/gth-1.png'
 import gth2 from './assets/projects/gth-2.png'
 import gth3 from './assets/projects/gth-3.png'
@@ -10,14 +11,13 @@ export const HERO_IMAGE = IG.portrait
 
 /**
  * The photo band (chapter 03): the guitar shots that are not plates. portrait, neonRoom and waterfront
- * are plates now (photos.ts), one job per photo. Three photos, run twice: the Ticker loops by one copy
- * of its items, so a copy must stay wider than the screen (6 tiles, as before) or the loop shows a gap.
+ * are plates now (photos.ts). Three photos, run twice: the Ticker loops by one copy of its items, so a
+ * copy must stay wider than the screen or the loop shows a gap. Each tile is a chip (square, mounted,
+ * chip-sized: sections/PhotoBand.tsx), so it takes the photo record, crop included.
  */
-const BAND = [IG.guitarPurpleLeds, IG.guitarHandsWood, IG.guitarKitchen]
+const BAND = [PHOTOS.purpleLeds, PHOTOS.handsWood, PHOTOS.kitchen]
 export const MARQUEE_IMAGES = [...BAND, ...BAND]
 
-/** About: strongest music shot. */
-export const ABOUT_IMAGE = IG.guitarNeonRoom
 
 export type ProjectCategory = 'CLIENT' | 'PERSONAL' | 'PROFESSIONAL'
 

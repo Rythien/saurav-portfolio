@@ -7,7 +7,7 @@
  * at 390). The outcome is asserted:
  *   - in-page anchor  → the target section ends at header height + 48px (or the page bottom)
  *   - external link   → a new tab opens on exactly that URL
- *   - button          → [data-expect] names the outcome (none yet in A1)
+ *   - button          → [data-expect] names the outcome (menu; night: NIGHT opens, Back returns to the same scroll position)
  * External network is blocked, so nothing real is opened.
  *
  * A hit test (elementFromPoint) would pass on the bug this exists to catch: a
@@ -33,7 +33,7 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
   const tested = new Map() // key → count
   const covered = new Set()
 
-  for (const vp of VIEWPORTS) {
+  for (const vp of VIEWPORTS.filter((v) => !process.env.ONLY || process.env.ONLY.split(',').includes(v.name))) {
     const ctx = await browser.newContext(contextOptions({
       viewport: { width: vp.width, height: vp.height },
       isMobile: vp.touch,
@@ -71,7 +71,8 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
           const now = await page.evaluate(() => scrollY)
           if (Math.abs(now - y) <= 2) return true
         }
-        failures.push(`[${vp.name}] could not restore scroll to ${y}`)
+        const at = await page.evaluate(() => ({ y: Math.round(scrollY), max: document.documentElement.scrollHeight - innerHeight, limit: window.__lenis && Math.round(window.__lenis.limit), stopped: window.__lenis?.isStopped }))
+        failures.push(`[${vp.name}] could not restore scroll to ${y} (at ${at.y}, page max ${at.max}, lenis limit ${at.limit}, stopped ${at.stopped})`)
         return false
       }
       await goTo()
@@ -145,6 +146,9 @@ const HOVER_MS = 450 // > DUR.quick so the magnet has fully pulled
           await page.goBack()
           await page.waitForFunction(() => !!document.getElementById('home'), null, { timeout: 5000 }).catch(() => failures.push(`${where}: Back did not return to DAY`))
           await page.waitForTimeout(SETTLE_MS)
+          // Back puts the visitor where they pressed PLAY (App.tsx restores through Lenis; late pin refreshes used to drop it ~3000 px)
+          const back = await page.evaluate(() => Math.round(scrollY))
+          if (Math.abs(back - y) > 2) failures.push(`${where}: Back from NIGHT returned to ${back}, left at ${y}`)
         } else if (t.href && t.href.startsWith('#')) {
           await page.waitForTimeout(SETTLE_MS)
           const r = await page.evaluate((hash) => {

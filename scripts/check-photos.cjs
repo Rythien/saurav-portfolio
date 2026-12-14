@@ -8,7 +8,7 @@
 //   plates never touch a heading or body copy (only their own statement's display type), and stay
 //   inside their layer.
 // Once: counts (≤ 1 plate per chapter, chips as EXPECT), chips 15–20vw from 1024 and 30–40vw below, the
-//   mounted figures ([data-mount]) the same, a 3 px mount with a gap, at most one mount in signal red,
+//   the mounted figure ([data-mount], Education) and chapter 03's band tiles ([data-band-chip]) the same, a 3 px mount with a gap, at most one mount in signal red,
 //   chips at 0.75× scroll and plates at 0.9×; plates 46vw wide from 1024, 80vw (stacked) below.
 // PLATES NEVER SCALE, at every width: at every sweep position every plate's computed transform has no
 //   scale (a = d = 1, b = c = 0) and its rendered width equals its layout width. Reintroducing an entry
@@ -176,6 +176,11 @@ const NARROW = [
             const col = c.closest('.page-pad').getBoundingClientRect()
             return r.left + r.width / 2 < col.left + col.width / 2 ? 'L' : 'R'
           }),
+          band: [...document.querySelectorAll('[data-band-chip]')].map((t) => {
+            const r = t.getBoundingClientRect()
+            const cs = getComputedStyle(t)
+            return { w: r.width / document.documentElement.clientWidth, sq: Math.abs(r.width - r.height) <= 1, b: cs.borderTopWidth, g: parseFloat(cs.paddingTop) }
+          }),
           borders: [...document.querySelectorAll('.mount')].map((c) => getComputedStyle(c).borderTopColor),
           borderW: chips.map((c) => getComputedStyle(c).borderTopWidth),
           gap: chips.map((c) => getComputedStyle(c).paddingTop),
@@ -214,7 +219,13 @@ const NARROW = [
           s.sizes.every(inRange) && new Set(s.sizes.map((v) => v.toFixed(3))).size > 1,
           pct(s.sizes),
         )
-        check(vp.name, `mounted figures are ${lo * 100}–${hi * 100}vw`, s.mounts.length === 2 && s.mounts.every(inRange), pct(s.mounts))
+        check(vp.name, `mounted figure (Education) is ${lo * 100}–${hi * 100}vw`, s.mounts.length === 1 && s.mounts.every(inRange), pct(s.mounts))
+        check(
+          vp.name,
+          `band tiles (03) are chips: square, ${lo * 100}–${hi * 100}vw, 3 px mount, a visible gap`,
+          s.band.length >= 6 && s.band.every((t) => t.sq && inRange(t.w) && t.b === '3px' && t.g >= 3),
+          `${s.band.length} tiles, ${pct([...new Set(s.band.map((t) => +t.w.toFixed(4)))])}, square ${s.band.every((t) => t.sq)}`,
+        )
         check(
           vp.name,
           'chip mount: 3 px border, a visible gap',

@@ -145,14 +145,17 @@ function run() {
   const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 72
   for (const cap of caps) {
     const room = window.innerHeight - header - 48
-    if (cap.getBoundingClientRect().height <= room) continue
+    // LAYOUT height, not getBoundingClientRect: the cap is a [data-skew] block, and a skewed box is taller by
+    // width × tan(skew) (~60 px at 390). A refit during a scroll jump (the return from NIGHT) measured the skew
+    // and shrank the statement for good, so the page came back shorter than it left.
+    if (cap.offsetHeight <= room) continue
     // one shared scale for the group, the largest that fits (binary search: lines reflow as it shrinks)
     const members = [...cap.querySelectorAll<HTMLElement>('[data-fit]')].filter((e) => sizes.has(e))
     let lo = 0.2, hi = 1
     for (let i = 0; i < 10; i++) {
       const k = (lo + hi) / 2
       for (const el of members) apply(el, sizes.get(el)! * k)
-      if (cap.getBoundingClientRect().height <= room) lo = k
+      if (cap.offsetHeight <= room) lo = k
       else hi = k
     }
     for (const el of members) apply(el, sizes.get(el)! * lo)

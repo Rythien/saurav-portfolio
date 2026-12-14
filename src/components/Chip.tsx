@@ -30,7 +30,7 @@ export function chipPx(size: number) {
   return Math.round(size * vw * (matchMedia('(min-width: 1024px)').matches ? 1 : PHOTO.chip.stackedScale))
 }
 
-/** The CSS width of a static mounted figure of vw fraction `size` (About, Education): the chip's size rule. */
+/** The CSS width of a static mounted figure of vw fraction `size` (Education): the chip's size rule. */
 export const mountWidth = (size: number) => `${size * PHOTO.chip.stackedScale * 100}vw`
 
 /** The cropped image: the `crop` region scaled to cover the square, centred. */
@@ -48,24 +48,31 @@ function cropStyle(p: Photo): CSSProperties | undefined {
   }
 }
 
+/** The chip's picture: a square crop inside its mount's gap. Shared with the band tiles (sections/PhotoBand.tsx). */
+export function ChipPicture({ photo }: { photo: Photo }) {
+  return (
+    <div className="relative h-full w-full overflow-hidden">
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.w}
+        height={photo.h}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        className={photo.crop ? '' : 'block h-full w-full object-cover'}
+        style={cropStyle(photo)}
+      />
+    </div>
+  )
+}
+
 function Chip({ photo }: { photo: Photo }) {
   const { wrap, el } = useDrift(PHOTO.chip.rate)
   return (
     <div ref={wrap} data-chip-slot="" className="absolute">
       <div ref={el} data-chip="" className="mount h-full w-full">
-        <div className="relative h-full w-full overflow-hidden">
-          <img
-            src={photo.src}
-            alt={photo.alt}
-            width={photo.w}
-            height={photo.h}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            className={photo.crop ? '' : 'block h-full w-full object-cover'}
-            style={cropStyle(photo)}
-          />
-        </div>
+        <ChipPicture photo={photo} />
       </div>
     </div>
   )

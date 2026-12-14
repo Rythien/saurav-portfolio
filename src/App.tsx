@@ -28,7 +28,8 @@ const Night = lazy(() => import('./night/Night'))
  * layout space, so they never cover text). size is the vw fraction, x the left edge across the column's
  * free width, y the stagger as a fraction of the row's largest chip. Every non-plate photo is a chip,
  * once each: the dominant class is limited by the photos there are (chapter 03 has none: its band already
- * carries p04, p06 and p07). The two content figures (Education, About) are mounted at chip size too.
+ * carries p04, p06 and p07). The content figure (Education) is mounted at chip size too, and
+ * chapter 03's band tiles are chips in a ticker (sections/PhotoBand.tsx).
  */
 const CHIPS: Record<string, ChipSpec[]> = {
   /** 01 GROUNDWORK, after the degrees, on black: paper mounts. */
@@ -124,6 +125,7 @@ function Day() {
 export default function App() {
   const [night, setNight] = useState(isNight)
   const dayY = useRef(0)
+  const wasNight = useRef(false) // DAY has been left for NIGHT at least once: a return restores the position
 
   useEffect(() => {
     const onHash = () => {
@@ -137,18 +139,63 @@ export default function App() {
   useEffect(() => {
     const lenis = scrollState.lenis
     if (night) {
+      wasNight.current = true
       lenis?.stop()
       return
     }
-    // back to DAY: re-measure the freshly mounted triggers, then restore the position
-    const id = requestAnimationFrame(() => {
-      lenis?.start()
+    if (!wasNight.current) {
+      // first mount: as before, re-measure and start at the top
+      const id = requestAnimationFrame(() => {
+        lenis?.start()
+        lenis?.resize()
+        ScrollTrigger.refresh()
+        if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
+        else window.scrollTo(0, 0)
+      })
+      return () => cancelAnimationFrame(id)
+    }
+    // BACK FROM NIGHT: put the visitor where they left. Lenis stays STOPPED until the position lands (no wheel,
+    // touch or inertia fights it), through its own scrollTo (immediate). Two things undo a single restore:
+    //  - the page is not full height on the first frame (the pinned Projects track builds its spacer in its own
+    //    effect), so retry each frame until it lands (~1 s at most);
+    //  - a LATER ScrollTrigger.refresh (the pin's, the debounced one in lib/scroll.ts) reverts the pin spacer,
+    //    which clamps the page one pin short, and restores to that clamped value (~3000 px up). So re-assert the
+    //    target after every refresh, until the visitor scrolls or 2 s pass.
+    const target = dayY.current
+    let id = 0
+    let tries = 0
+    let touched = false
+    const apply = () => {
       lenis?.resize() // Lenis caches the scroll limit; NIGHT left it at one screen tall
+      if (lenis) lenis.scrollTo(target, { immediate: true, force: true })
+      else window.scrollTo(0, target)
+    }
+    const settle = () => {
       ScrollTrigger.refresh()
-      if (lenis) lenis.scrollTo(dayY.current, { immediate: true, force: true })
-      else window.scrollTo(0, dayY.current)
-    })
-    return () => cancelAnimationFrame(id)
+      apply()
+      if (Math.abs(window.scrollY - target) <= 1 || ++tries >= 60) lenis?.start()
+      else id = requestAnimationFrame(settle)
+    }
+    const onRefresh = () => {
+      if (!touched && Math.abs(window.scrollY - target) > 1) apply()
+    }
+    const onInput = () => (touched = true)
+    const inputs = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+    const unwatch = () => {
+      ScrollTrigger.removeEventListener('refresh', onRefresh)
+      inputs.forEach((t) => removeEventListener(t, onInput, true))
+    }
+    ScrollTrigger.addEventListener('refresh', onRefresh)
+    inputs.forEach((t) => addEventListener(t, onInput, { capture: true, passive: true }))
+    const stopWatching = window.setTimeout(unwatch, 2000)
+    lenis?.stop()
+    id = requestAnimationFrame(settle)
+    return () => {
+      cancelAnimationFrame(id)
+      clearTimeout(stopWatching)
+      unwatch()
+      lenis?.start()
+    }
   }, [night])
 
   const exitNight = () => {
