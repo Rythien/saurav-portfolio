@@ -5,7 +5,7 @@ import { KEY_LABELS, KEYMAPS, LANES, LEAD_IN_BEATS, OUTRO, VIEW, type Judgement 
 import { Run, type HitEvent } from './engine'
 import { pixelFontReady } from './font'
 import { AMBER, CYAN, LIME, PINK } from './palette'
-import { FIELD, JUDGE_Y, LANE_COLORS, cssText, drawFrame, laneCenterPct, laneWidthPct } from './render'
+import { FIELD, JUDGE_Y, LANE_COLORS, cssText, drawFrame, guitaristReady, laneCenterPct, laneWidthPct } from './render'
 
 export type RunResult = {
   score: number
@@ -89,6 +89,9 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
     refit()
     window.addEventListener('resize', refit)
     let judge: { label: string; color: string } | null = null
+    // the guitarist: hidden below md (as the DAY spine is), frame 0 under reduced motion. Read live, per frame.
+    const wide = matchMedia('(min-width: 768px)')
+    const still = matchMedia('(prefers-reduced-motion: reduce)')
 
     const songTime = (perfMs: number) => heardAt(perfMs) - t0 - offset
     const emit = (ev: HitEvent) => {
@@ -118,7 +121,8 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
       setCount(cnt)
 
       const f = fitRef.current
-      drawFrame(fg, { notes, results: run.results, t, pressedAt, text: { count: cnt, judge, scale: f.dpr / f.s } })
+      const guitarist = wide.matches ? (still.matches ? 'hold' : 'play') : undefined
+      drawFrame(fg, { notes, results: run.results, t, pressedAt, text: { count: cnt, judge, scale: f.dpr / f.s }, guitarist })
       g.drawImage(frame, 0, 0, canvas.width, canvas.height) // whole-number scale, smoothing off
 
       if (t > lastNote + OUTRO && run.done) {
@@ -137,8 +141,8 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
 
     ;(async () => {
       try {
-        // fully decoded before any countdown; the face loaded before the first canvas draw
-        const [buffer] = await Promise.all([loadTrack(song, notes), pixelFontReady()])
+        // fully decoded before any countdown; the face and the guitarist sheet loaded before the first canvas draw
+        const [buffer] = await Promise.all([loadTrack(song, notes), pixelFontReady(), guitaristReady()])
         if (cancelled) return
         const c = audioContext()
         const beat = 60 / song.bpm

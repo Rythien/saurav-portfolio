@@ -1,6 +1,7 @@
 import type { ChartNote } from './chart'
 import { LANES, LOOKAHEAD, PERSPECTIVE_K, VIEW, type Judgement } from './constants'
 import { LANE, NIGHT, PIXEL_FONT } from './palette'
+import guitaristUrl from '../assets/night/guitarist.png'
 
 /** Neon per lane, left → right (palette.ts). (Distinct shapes per lane arrive with the access pass.) */
 export const LANE_COLORS = LANE.map((l) => l.base)
@@ -78,6 +79,47 @@ export type FrameState = {
   pressedAt: number[]
   /** Large text drawn in the playfield (the pixel face, integer sizes and positions). */
   text?: { count: string | null; judge: { label: string; color: string } | null; scale: number }
+  /** The guitarist: 'play' animates from t, 'hold' is frame 0 (reduced motion, not playing); absent: not drawn (below md). */
+  guitarist?: 'play' | 'hold'
+}
+
+/**
+ * THE GUITARIST: a 6×5 sheet of 173×280 cells (src/assets/night/guitarist.png, palette.ts CHARACTER).
+ * Every cell shares one bounding box, so the head bob is inside the cell: never re-cropped per frame.
+ * Blitted 1:1 at a whole-pixel position, never scaled. Placed right of the board's far end with his legs
+ * behind the board and off the bottom of the frame (intended): the board is drawn OVER him, so he can
+ * never obscure a gem.
+ */
+export const GUITARIST = { x: 292, y: 8, w: 173, h: 280, cols: 6, frames: 30, fps: 10 } as const
+/** Frame from song time alone: no timer, no state. Floored modulo, so the count-in (t < 0) loops too. */
+export const guitaristFrame = (t: number) => {
+  const f = Math.floor(t * GUITARIST.fps) % GUITARIST.frames
+  return f < 0 ? f + GUITARIST.frames : f
+}
+let sheet: CanvasImageSource | null = null
+let sheetLoad: Promise<void> | null = null
+/** Loads the sheet once (NIGHT only: DAY never requests it, check-b1). Never rejects: no sheet, no guitarist. */
+export function guitaristReady(): Promise<void> {
+  sheetLoad ??= (async () => {
+    const img = new Image()
+    img.src = guitaristUrl
+    try {
+      await img.decode()
+      sheet ??= img
+    } catch {
+      /* offline: the board plays without him */
+    }
+  })()
+  return sheetLoad
+}
+/** Swap the sheet (the draw-order check paints him in a test colour). */
+export function setGuitaristSheet(src: CanvasImageSource | null) {
+  sheet = src
+}
+function drawGuitarist(g: CanvasRenderingContext2D, f: number) {
+  if (!sheet) return
+  const { x, y, w, h, cols } = GUITARIST
+  g.drawImage(sheet, (f % cols) * w, Math.floor(f / cols) * h, w, h, x, y, w, h)
 }
 
 // ── pixel sprites: every shape on the board is built once from palette colours, fully opaque or fully
@@ -143,7 +185,7 @@ function dividers(row: number) {
   return d
 }
 
-type Board = { base: HTMLCanvasElement; over: HTMLCanvasElement; flash: { c: HTMLCanvasElement; x: number; y: number }[][] }
+type Board = { stage: HTMLCanvasElement; base: HTMLCanvasElement; lines: HTMLCanvasElement; hits: HTMLCanvasElement; flash: { c: HTMLCanvasElement; x: number; y: number }[][] }
 let board: Board | null = null
 const RECEPTOR_TOP = FIELD.hitY - (GEM_STEPS[GEM_STEPS.length - 1][1] - 1) / 2
 const RECEPTOR_BOTTOM = FIELD.hitY + (GEM_STEPS[GEM_STEPS.length - 1][1] - 1) / 2
@@ -152,17 +194,28 @@ const laneCx = (lane: number, s: number) => FIELD.cx + (lane - (LANES - 1) / 2) 
 function buildBoard(): Board {
   const rows = new Map<number, number[]>()
   for (let y = FIELD.farY; y < VIEW.h; y++) rows.set(y, dividers(y))
-  // base: the stage, and the board's lane surfaces
+  // stage: the background, the whole frame (1)
+  const stage = bitmap(VIEW.w, VIEW.h, () => NIGHT.bg)
+  // base: the board polygon's lane surface (3), FULLY OPAQUE inside the rails and clear outside, so it
+  // paints over the guitarist (2). The rails themselves are opaque in `lines`.
   const base = bitmap(VIEW.w, VIEW.h, (x, y) => {
     const d = rows.get(y)
-    return d && x > d[0] && x < d[LANES] ? NIGHT.panel : NIGHT.bg
+    return d && x > d[0] && x < d[LANES] ? NIGHT.panel : null
   })
-  // over: what sits above a lane flash: dividers, rails, far end, hit line, receptor rings
-  const [rw, rh] = GEM_STEPS[GEM_STEPS.length - 1]
-  const over = bitmap(VIEW.w, VIEW.h, (x, y) => {
+  // lines: above a lane flash, under the gems: rails, far end, lane dividers (3)
+  const lines = bitmap(VIEW.w, VIEW.h, (x, y) => {
     const d = rows.get(y)
     if (!d) return null
     if (x === d[0] || x === d[LANES] || (y === FIELD.farY && x >= d[0] && x <= d[LANES])) return NIGHT.muted
+    if (d.includes(x)) return NIGHT.bg
+    return null
+  })
+  // hits: over the gems: receptor rings and the hit line (5)
+  const [rw, rh] = GEM_STEPS[GEM_STEPS.length - 1]
+  const hits = bitmap(VIEW.w, VIEW.h, (x, y) => {
+    const d = rows.get(y)
+    if (!d) return null
+    if (x === d[0] || x === d[LANES]) return null // the rails stay `lines`'
     if (y >= RECEPTOR_TOP && y <= RECEPTOR_BOTTOM) {
       for (let i = 0; i < LANES; i++) {
         const left = Math.round(laneCx(i, 1) - rw / 2)
@@ -172,7 +225,6 @@ function buildBoard(): Board {
       }
     }
     if (y === FIELD.hitY && x > d[0] && x < d[LANES]) return NIGHT.ink
-    if (d.includes(x)) return NIGHT.bg
     return null
   })
   // the press flash per lane: the lane's trapezoid from the far end to the receptors, two palette steps
@@ -192,7 +244,7 @@ function buildBoard(): Board {
       y: top,
     }))
   })
-  return { base, over, flash }
+  return { stage, base, lines, hits, flash }
 }
 
 /**
@@ -246,10 +298,16 @@ function drawText(g: CanvasRenderingContext2D, str: string, px: number, cy: numb
   g.drawImage(sp, Math.round((VIEW.w - sp.width) / 2), Math.round(cy - px / 2))
 }
 
-/** Draws one frame. Everything is positioned from `t`; frame rate never moves a note. */
+/**
+ * Draws one frame. Everything is positioned from `t`; frame rate never moves a note.
+ * DRAW ORDER (the whole idea): 1 background, 2 the guitarist, 3 board polygon and lane lines, 4 gems,
+ * 5 hit line and receptors, 6 HUD (canvas text here; DOM HUD above), 7 scanlines (DOM, Play.tsx).
+ */
 export function drawFrame(g: CanvasRenderingContext2D, s: FrameState) {
   board ??= buildBoard()
-  g.drawImage(board.base, 0, 0)
+  g.drawImage(board.stage, 0, 0) // 1
+  if (s.guitarist) drawGuitarist(g, s.guitarist === 'play' ? guitaristFrame(s.t) : 0) // 2
+  g.drawImage(board.base, 0, 0) // 3
 
   // the press flash: two palette steps (22%, then 11%), never alpha
   for (let i = 0; i < LANES; i++) {
@@ -259,7 +317,7 @@ export function drawFrame(g: CanvasRenderingContext2D, s: FrameState) {
       g.drawImage(f.c, f.x, f.y)
     }
   }
-  g.drawImage(board.over, 0, 0)
+  g.drawImage(board.lines, 0, 0)
 
   // notes (only those in view; the chart is sorted by time). Far first, so near gems overlap far ones.
   let last = -1
@@ -280,8 +338,9 @@ export function drawFrame(g: CanvasRenderingContext2D, s: FrameState) {
     const age = LOOKAHEAD - dt
     const arrive = ARRIVE.find(([a]) => age < a)
     const color = r === 'miss' ? LANE[n.lane].dim : arrive ? LANE[n.lane][arrive[1]] : LANE[n.lane].base
-    g.drawImage(gem(step, color), Math.round(laneCx(n.lane, sc) - w / 2), Math.round(y) - (h - 1) / 2)
+    g.drawImage(gem(step, color), Math.round(laneCx(n.lane, sc) - w / 2), Math.round(y) - (h - 1) / 2) // 4
   }
+  g.drawImage(board.hits, 0, 0) // 5
 
   // large text only (palette.ts: under the scanlines it must stay ≥ 3:1, and large text is what
   // that threshold allows). Each targets a CSS size, 24px (judgement) and 32px (count-in): in
@@ -296,3 +355,5 @@ export function drawFrame(g: CanvasRenderingContext2D, s: FrameState) {
 
 /** The board's outer edge (logical x) on a row: for keeping HUD text off the board. */
 export const boardEdgeAt = (row: number) => dividers(row)[0]
+/** The board polygon on a row, rails included: [left, right] logical x, or null above the far end. */
+export const boardSpanAt = (row: number) => (row >= FIELD.farY && row < VIEW.h ? ([dividers(row)[0], dividers(row)[LANES]] as const) : null)
