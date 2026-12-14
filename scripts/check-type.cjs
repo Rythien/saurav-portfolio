@@ -55,13 +55,17 @@ function measure() {
       }
     }
     // clipped words: a mask narrower than its word
-    // (the word's text box against its mask's box: Firefox's scrollWidth over-reports a narrow glyph, "I", by 4 px)
+    // (the word's text box against its mask's box: Firefox's scrollWidth over-reports a narrow glyph, "I", by 4 px).
+    // Firefox's text range also keeps the last glyph's NEGATIVE letter-spacing as width (Edge subtracts it): the box
+    // overshoots the mask by exactly |tracking| with nothing drawn there (2026-12-14: clipped and unclipped renders of
+    // "What I do." are pixel-identical in Firefox). That overshoot, and only that, is allowed on the right.
     for (const m of el.querySelectorAll('.overflow-clip')) {
       const r = document.createRange()
       r.selectNodeContents(m)
       const t = r.getBoundingClientRect()
       const b = m.getBoundingClientRect()
-      if (t.left < b.left - 1 || t.right > b.right + 1) broken.push(`clipped:${m.textContent.trim()}`)
+      const ls = parseFloat(getComputedStyle(m.firstElementChild || m).letterSpacing) || 0
+      if (t.left < b.left - 1 || t.right > b.right + 1 + Math.max(0, -ls)) broken.push(`clipped:${m.textContent.trim()}`)
     }
     // lines: word rects whose tops are within half an em are one line
     const lines = []
