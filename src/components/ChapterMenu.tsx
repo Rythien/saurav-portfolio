@@ -5,6 +5,7 @@ import { CHAPTERS } from '../lib/chapters'
 import { DUR, EASE, STAGGER, prefersReducedMotion } from '../lib/motion'
 import { scrollState } from '../lib/scroll'
 import { useCurrentChapter } from '../lib/spine'
+import { applyChromeSurface } from '../lib/wipe'
 
 const setInert = (on: boolean) =>
   document.querySelectorAll<HTMLElement>('main, footer').forEach((el) => (on ? el.setAttribute('inert', '') : el.removeAttribute('inert')))
@@ -28,6 +29,7 @@ export default function ChapterMenu({ open, onClose, returnFocus }: { open: bool
     setInert(true)
     scrollState.lenis?.stop()
     const el = ref.current!
+    applyChromeSurface(el) // the chrome's surface at the moment it opens (portalled: <html> no longer carries it)
     el.querySelector<HTMLElement>('[aria-current="true"]')?.focus({ preventScroll: true })
     const ctx = gsap.context(() => {
       if (prefersReducedMotion()) gsap.from(el, { opacity: 0, duration: DUR.quick, ease: EASE.state.gsap })
@@ -62,6 +64,7 @@ export default function ChapterMenu({ open, onClose, returnFocus }: { open: bool
       role="dialog"
       aria-modal="true"
       aria-label="Chapters"
+      data-chrome-surface=""
       className="fixed inset-x-0 bottom-0 top-header z-[99] overflow-y-auto bg-paper text-ink"
     >
       <nav aria-label="Chapters" className="page-pad mx-auto flex min-h-full max-w-page flex-col justify-center py-10">

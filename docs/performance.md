@@ -46,8 +46,25 @@ The statements never appear as a Paint target of their own during a scroll. The 
 
 Some repaints remain on the `[data-skew]` blocks' layers: "Featured projects" in 210 frames of ~2,800 (384 before), and About in 153 (204 before). The remaining ones happen at scroll positions far from those blocks, where nothing writes to them any more. The trace attributes a Paint to the node that **owns** a compositor layer, so this is other content painting into layers those blocks own: overlap-promoted chrome, drift or similar. It is not traced further yet.
 
+## Fixed (wip/tear-type-chips): the chrome's surface switch restyled the whole page
+
+The opener wipe gate's worst frame on chapter openers 1-3 was the same one every time, #114 of 121 (11-17 ms at 1×, up to 50 ms at 4×). It was never on the red opener. Frame #114 is where the opener's top passes the header bottom. At that point lib/wipe.ts switched the chrome to the new surface by setting `data-surface` on `<html>`. The surface tokens are inherited custom properties, so that one attribute restyled the whole document: one UpdateLayoutTree of 1,326 elements, 18 ms at 4× CPU, against a median of 16. The red opener never triggers it, because the chrome never adopts a statement-only surface.
+
+It was not a layer change. The CDP layer tree count holds steady across completion, and the band hides four frames earlier (#109-110).
+
+Fix: `data-surface` goes on the chrome only (`[data-chrome-surface]`: the header, and the chapter menu as it opens), plus the body's own background colour and `<meta theme-color>`. Never on `<html>`. Afterwards the largest style recalc across the same run is 166 elements. A side effect: the hero's paper layer, which has no `data-surface` of its own, no longer turns slate off-screen.
+
+## Past finding: the first wipe's 60 ms frame (from a session whose notes were lost)
+
+Recorded at the time, in these words: "a 60 ms frame on the first wipe in Edge was Skia compiling a shader for the 5-stop gradient. It wasn't the filter or the image; I proved that by removing each. The fix is to warm up with the same gradient builder the wipe uses, and the spike is gone."
+
+Related, from a later session: a GLYPH warm-up behind the ENTER gate made the first wipe worse (35 ms twice) and was rejected. On 2026-12-15 warming every tear region behind the gate was considered and skipped. The opener spikes landed in warm contexts, and the GPU shader cache carries across contexts within one browser launch, so a cold compile shows only in a launch's first context.
+
 ## How to measure here (lessons)
 
 - **Check the window is rendering normally before trusting a trace.** An automated Edge window on this machine can be throttled to 1 fps by Windows occlusion, and it can show idle ~17 ms frames that are the compositor's pacing, not page work. In an idle frame the main thread is quiet.
 - **Don't compare frame-time counts between variants at 4× CPU.** Three identical baseline runs gave 186, 7 and 13 long frames. Compare deterministic counts instead: Paint events per node, layer census, style writes per second.
+- **Budget in refreshes, not milliseconds.** This display runs at 180 Hz, so frame times quantise to 5.56 ms and a p95 can only be 11.1 or 16.7. A "p95 < 16.7 ms" rule decided in a gap it couldn't resolve. The opener gate (torn-edge-reference/scripts/playwright-test-gate-openers.js) now measures the refresh interval and counts frames spanning more refreshes than 60 fps allows (3 at 180 Hz). It fails when more than 5% of frames do. Frames over 33 ms still fail outright.
+- **The gate discards occluded and hidden runs itself.** It tracks visibilitychange, blur, visibilityState, hasFocus, and a median frame over 500 ms. Such a run is retried in a fresh context, not reported as a failure.
+- **Single runs don't decide.** Run each opener at least 5 times per CPU rate and report per opener how many runs failed.
 - **Pixel-diffing stills of two identical builds is not clean.** The hero head, the pinned Projects track and 1 px sub-pixel text placement differ between runs. Diff two "before" runs first to get the noise floor.

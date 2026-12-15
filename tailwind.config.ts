@@ -374,7 +374,7 @@ export default {
     plugin(({ addBase, addUtilities, addComponents }) => {
       // :root carries the base surface; any [data-surface] subtree overrides it
       addBase({ ':root, [data-surface="paper"]': surfaceVars(BASE_SURFACE) })
-      // one rule per rotation surface; [data-surface] on a Layer (or <html>, for the chrome)
+      // one rule per rotation surface; [data-surface] on a Layer (or on the chrome: [data-chrome-surface], lib/wipe.ts)
       // the right gutter layer bodies keep clear for the wordmark (shown ≥ xl only)
       addBase({
         ':root': { '--gutter-r': '0px', '--rail': RAIL.base },

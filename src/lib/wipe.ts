@@ -20,8 +20,11 @@ import { BAND, bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
  * custom property per layer per frame, only when it changes. No React state, no layout
  * reads per frame: layer positions are measured on ScrollTrigger refresh.
  *
- * Also owns "the current surface": the layer whose colour has reached the fixed header. It
- * sets <html data-surface> (so the chrome takes that surface's tokens) and <meta theme-color>.
+ * Also owns "the current surface": the layer whose colour has reached the fixed header. It sets
+ * data-surface on the CHROME only ([data-chrome-surface]: the header, the open chapter menu), the
+ * body's background colour, and <meta theme-color>. Never on <html>: the tokens are inherited custom
+ * properties, so a switch there restyled the whole document (1,326 elements, 18 ms at 4x CPU) on the
+ * frame an opener's top reached the header: the gate's frame #114. docs/performance.md.
  *
  * The front is torn, not straight (lib/tear.ts): a band per layer paints the ragged zone and its
  * islands ahead of the straight body clip, in the incoming surface's colour.
@@ -59,6 +62,17 @@ let reduce = false
 let lastY = NaN
 let lastVh = NaN
 let current: HTMLElement | null = null
+/** the chrome's surface name ('' = the :root base surface): read by chrome that mounts later (the menu) */
+let chromeSurface = ''
+
+/** The surface the chrome is in now. Set it on chrome that mounts after a switch (see setCurrent). */
+export const currentChromeSurface = () => chromeSurface
+
+/** Gives one chrome element the current surface: data-surface, or none for the :root base surface. */
+export function applyChromeSurface(el: HTMLElement) {
+  if (chromeSurface) el.dataset.surface = chromeSurface
+  else delete el.dataset.surface
+}
 
 /**
  * A finished (or first, or reduced-motion) layer still clips to its own box: its per-layer
@@ -112,11 +126,11 @@ function measure() {
 function setCurrent(el: HTMLElement) {
   if (el === current) return
   current = el
-  const root = document.documentElement
-  const surface = el.dataset.surface
-  if (surface) root.dataset.surface = surface
-  else delete root.dataset.surface
+  chromeSurface = el.dataset.surface ?? ''
+  document.querySelectorAll<HTMLElement>('[data-chrome-surface]').forEach(applyChromeSurface)
   const hex = channelsToHex(getComputedStyle(el.querySelector('[data-layer-body]')!).getPropertyValue('--paper'))
+  // the body's own colour (overscroll, any gap): one non-inherited property, restyles the body alone
+  document.body.style.backgroundColor = hex
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hex)
 }
 
@@ -220,7 +234,9 @@ export function registerLayer(el: HTMLElement) {
       gsap.ticker.remove(tick)
       ScrollTrigger.removeEventListener('refresh', measure)
       window.removeEventListener('resize', measure)
-      delete document.documentElement.dataset.surface
+      chromeSurface = ''
+      document.querySelectorAll<HTMLElement>('[data-chrome-surface]').forEach(applyChromeSurface)
+      document.body.style.removeProperty('background-color')
     } else measure()
   }
 }
