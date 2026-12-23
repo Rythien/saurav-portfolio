@@ -64,7 +64,7 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
     <div
       data-layer-under="chrome"
       aria-hidden
-      className="pointer-events-none absolute inset-0 [clip-path:var(--under-clip,inset(-1px_0px_0px_0px))]"
+      className="pointer-events-none absolute inset-0 [clip-path:var(--under-clip,inset(-3px_0px_0px_0px))]"
     >
       <LayerChrome />
     </div>

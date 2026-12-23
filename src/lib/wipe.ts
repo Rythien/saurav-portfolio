@@ -97,7 +97,7 @@ function measureChrome() {
 }
 
 const rects = (columns: NonNullable<ReturnType<typeof tearRuns>>, key: 'reached' | 'unreached') =>
-  columns.map((c) => c[key].map(([y0, y1]) => `M${c.x} ${y0 <= 0 ? -1 : y0}h${STRIP + 0.5}V${y1}h${-STRIP - 0.5}Z`).join('')).join('')
+  columns.map((c) => c[key].map(([y0, y1]) => `M${c.x} ${y0 <= 0 ? -3 : y0}h${STRIP + 0.5}V${y1}h${-STRIP - 0.5}Z`).join('')).join('')
 
 const layers: LayerRec[] = []
 let raf = false
@@ -220,7 +220,7 @@ function tick() {
     }
     if (l.reveal) {
       // the previous chrome copy sits above the band: only where the tear has not reached
-      const under = p >= 1 ? 'inset(0px 0px 100% 0px)' : columns ? `path('${rects(columns, 'unreached') || 'M0 0'}')` : `inset(-1px 0px calc(100% - ${inset}px) 0px)`
+      const under = p >= 1 ? 'inset(0px 0px 100% 0px)' : columns ? `path('${rects(columns, 'unreached') || 'M0 0'}')` : `inset(-3px 0px calc(100% - ${inset}px) 0px)`
       if (under !== l.underClip) {
         l.underClip = under
         l.underChrome?.style.setProperty('--under-clip', under)
