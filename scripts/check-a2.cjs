@@ -93,7 +93,7 @@ const wheelTo = async (page, targetY) => {
     // ── projects pin
     await wheelTo(page, (await top('#work-heading')) - 120)
     await page.screenshot({ path: path.join(out, `a2-${vp.name}-work-heading.png`) })
-    const getPinRange = () => page.evaluate(() => { const t = window.__ST.getAll().find((t) => t.pin); return [t.start, t.end] })
+    const getPinRange = () => page.evaluate(() => { const t = window.__ST.getAll().find((t) => t.pin && t.trigger.closest('#projects')); return [t.start, t.end] })
     const samples = []
     // card i is centred at progress i / (n - 1): sample cards 0, 2 and 5 of 6
     for (const k of [0, 0.4, 1]) {
