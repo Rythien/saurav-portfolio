@@ -145,7 +145,8 @@ function measure() {
     l.top = box.top + y
     l.width = box.width
     l.height = box.height
-    const title = l.ride?.querySelector('h2')
+    // [data-wipe-title]: an opener whose visible title is not its h2 (the zoom's badge) marks its top itself
+    const title = l.ride?.querySelector('[data-wipe-title]') ?? l.ride?.querySelector('h2')
     if (title) l.titleTop = title.getBoundingClientRect().top - l.ride!.getBoundingClientRect().top
   }
   measureChrome()
@@ -174,6 +175,16 @@ function measure() {
     }
   })
   lastY = NaN // force the next tick to repaint
+}
+
+/** Takes every ride off before ScrollTrigger measures: a pin inside a riding opener would start that far late. */
+function dropRides() {
+  for (const l of layers) {
+    if (!l.rideY) continue
+    l.rideY = 0
+    l.ride!.style.transform = ''
+  }
+  lastY = NaN // the next tick puts them back
 }
 
 function setCurrent(el: HTMLElement) {
@@ -300,6 +311,7 @@ export function registerLayer(el: HTMLElement) {
       prepareTear(getComputedStyle(body).getPropertyValue('--paper')).then(() => {
         lastY = NaN
       })
+    ScrollTrigger.addEventListener('refreshInit', dropRides)
     ScrollTrigger.addEventListener('refresh', measure)
     window.addEventListener('resize', measure)
   }
@@ -312,6 +324,7 @@ export function registerLayer(el: HTMLElement) {
     if (!layers.length && raf) {
       raf = false
       gsap.ticker.remove(tick)
+      ScrollTrigger.removeEventListener('refreshInit', dropRides)
       ScrollTrigger.removeEventListener('refresh', measure)
       window.removeEventListener('resize', measure)
       chromeSurface = ''

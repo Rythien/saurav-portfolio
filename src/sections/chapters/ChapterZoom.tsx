@@ -135,6 +135,8 @@ export default function ChapterZoom({ index, id, statement }: { index: ChapterIn
       {/* (the margin is on a parent: pinning overwrites the pinned element's own) */}
       <div className="mr-[calc(var(--gutter-r)*-1)]">
         <div ref={pinRef} data-zoom-pin className="relative z-[2] h-[100svh] overflow-clip">
+          {/* the resting badge's top: what the wipe keeps under its front (lib/wipe.ts) */}
+          <div data-wipe-title aria-hidden className="absolute left-0 h-0 w-0" style={{ top: `calc(50% - min(${ZOOM.ring / 2}px, ${ZOOM.ringVw * 50}vw))` }} />
           <div ref={fieldRef} data-surface="red" aria-hidden className="absolute inset-0 bg-paper opacity-0 will-change-[opacity]" />
           {/* a point at the screen's centre; the badge hangs around it, so it scales about the statement */}
           <div
