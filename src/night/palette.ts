@@ -43,6 +43,28 @@ export const AMBER = LANE[3].base //  11.48:1
 export const VIOLET = LANE[4].base // 5.84:1
 
 /**
+ * CHARACTER: the guitarist sheet's colours (src/assets/night/guitarist.png, an indexed PNG whose
+ * palette is exactly these 13 plus one fully transparent index). A block of its own, apart from the
+ * game colours: never on lanes, notes or HUD. He is drawn under the board (render.ts), so none of
+ * these can land inside the board polygon either; scripts/check-night-order.cjs asserts both.
+ */
+export const CHARACTER = [
+  '#1C1A1B',
+  '#2A2725',
+  '#3A342A',
+  '#5E473B',
+  '#8F5533',
+  '#C15A20',
+  '#7B6D62',
+  '#B67D5A',
+  '#E18C25',
+  '#9E968E',
+  '#DDA67E',
+  '#D8CAB2',
+  '#E3E1DF',
+] as const
+
+/**
  * The CRT scanline: 1px of black at 22% every 3px, one static overlay over the PLAYFIELD only.
  * The only alpha on the night side, and deliberately so: it is the display, not a colour the game
  * draws. It darkens LINEAR luminance much more than 22% (measured on the dark rows: ink 11.21:1,
