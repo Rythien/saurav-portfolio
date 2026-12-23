@@ -178,7 +178,7 @@ async function gradePlates(browser, base, failures) {
           const plate = document.querySelectorAll('[data-plate]')[pi]
           const layer = plate.closest('[data-layer]')
           const body = layer.querySelector('[data-layer-body]')
-          const inset = parseFloat((getComputedStyle(body).clipPath.match(/inset\(([-\d.]+)px/) || [0, 0])[1])
+          const inset = parseFloat((getComputedStyle(body).clipPath.match(/(?:inset\(|path\(.M ?0 )([-\d.]+)/) || [0, 0])[1])
           if (inset > 0.5) return null // still wiping in: graded once fully open
           const pr = plate.getBoundingClientRect()
           const header = document.querySelector('header')
