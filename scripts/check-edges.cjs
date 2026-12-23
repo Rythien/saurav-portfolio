@@ -40,6 +40,8 @@ const HIDE = 'header, [data-layer-body] > *, [data-layer-under="chrome"] { visib
       await page.goto(base)
       await page.waitForFunction(() => window.__lenis && document.getElementById('tear-filters'), null, { timeout: 20000 })
       await page.waitForTimeout(2000)
+      // the header is opaque: a boundary behind it is not on screen
+      const head = await page.evaluate(() => Math.ceil(document.querySelector('header').getBoundingClientRect().bottom))
       await page.addStyleTag({ content: HIDE })
       const wipes = await page.evaluate(() => {
         const all = [...document.querySelectorAll('[data-layer]')]
@@ -54,7 +56,7 @@ const HIDE = 'header, [data-layer-body] > *, [data-layer-under="chrome"] { visib
           return [{ id: k, from: prev.dataset.surface || 'paper', to: l.el.dataset.surface || 'paper', reveal: r ?? null, a: colour(prev), b: colour(l.el) }]
         })
       })
-      console.log(`\n[${vp.name}] ${wipes.length} wipes`)
+      console.log(`\n[${vp.name}] ${wipes.length} wipes, header covers ${head} px`)
       console.log('wipe                          p     longest flat run   at y   layer top  columns  verdict')
       for (const w of wipes) {
         const name = `${String(w.id).padStart(2)} ${w.from}>${w.to}${w.reveal === null ? '' : ` opener ${Number(w.reveal) + 1}`}`
@@ -66,7 +68,7 @@ const HIDE = 'header, [data-layer-body] > *, [data-layer-under="chrome"] { visib
           await page.waitForTimeout(200)
           const layerTop = await page.evaluate((id) => Math.round(document.querySelector(`[data-edge-id="${id}"]`).getBoundingClientRect().top), w.id)
           const png = await page.screenshot()
-          const r = await lab.evaluate(async ({ src, a, b }) => {
+          const r = await lab.evaluate(async ({ src, a, b, head }) => {
             const img = new Image()
             img.src = src
             await img.decode()
@@ -79,7 +81,7 @@ const HIDE = 'header, [data-layer-body] > *, [data-layer-under="chrome"] { visib
             for (let x = 0; x < W; x++) {
               let y = H - 1
               while (y >= 0 && incoming(x, y)) y--
-              edge.push(y >= H - 3 || y < 0 ? null : y + 1) // the last 2 rows are the screen edge, not a visible boundary
+              edge.push(y >= H - 3 || y < head ? null : y + 1) // the screen's last rows and everything under the header are not visible
             }
             let best = 0
             let bestY = null
@@ -89,7 +91,7 @@ const HIDE = 'header, [data-layer-body] > *, [data-layer-under="chrome"] { visib
               if (run > best) [best, bestY] = [run, v]
             })
             return { best, bestY, found: edge.filter((v) => v !== null).length, W }
-          }, { src: 'data:image/png;base64,' + png.toString('base64'), a: w.a, b: w.b })
+          }, { src: 'data:image/png;base64,' + png.toString('base64'), a: w.a, b: w.b, head })
           samples++
           const bad = r.best > MAXRUN
           if (bad) {
