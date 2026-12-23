@@ -82,7 +82,7 @@ function collisions(GAP) {
     // A photo cut by its layer's edge is a defect only where that edge is SEEN: the top edge once the
     // wipe has fully opened (while it is still wiping, the front is what reveals everything), the
     // bottom edge whenever it is on screen.
-    const insetTop = parseFloat((getComputedStyle(body).clipPath.match(/inset\(([-\d.]+)px/) || [0, 0])[1])
+    const insetTop = parseFloat((getComputedStyle(body).clipPath.match(/(?:inset\(|path\(.M ?0 )([-\d.]+)/) || [0, 0])[1])
     const cut = (r) => (r.top < lr.top - 0.5 && insetTop <= 0.5 && lr.top > 0) || (r.bottom > lr.bottom + 0.5 && lr.bottom < innerHeight)
 
     for (const c of chips) {

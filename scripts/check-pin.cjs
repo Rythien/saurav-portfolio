@@ -75,7 +75,7 @@ const VIEWPORTS = [
           page.evaluate((top) => {
             const l = [...document.querySelectorAll('[data-layer]')].find((e) => Math.abs(e.getBoundingClientRect().top + scrollY - top) < 2)
             const clip = getComputedStyle(l.querySelector('[data-layer-body]')).getPropertyValue('--clip') || ''
-            const m = clip.match(/inset\((\d+(?:\.\d+)?)px/)
+            const m = clip.match(/(?:inset\(|path\(.M ?0 )(\d+(?:\.\d+)?)/)
             return Math.round(l.getBoundingClientRect().top + (m ? +m[1] : 0))
           }, next.top)
         const wipeStart = Math.round(next.top - START_AT * vh)

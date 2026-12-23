@@ -43,7 +43,7 @@ export default function LayerChrome({ playhead = true }: { playhead?: boolean })
   return (
     <div ref={ref} aria-hidden className="pointer-events-none">
       {/* rule + chapter ticks */}
-      <div className="fixed bottom-4 left-rail top-[calc(var(--header-h)+1rem)] z-[1] hidden w-px bg-ink/30 md:block">
+      <div data-spine className="fixed bottom-4 left-rail top-[calc(var(--header-h)+1rem)] z-[1] hidden w-px bg-ink/30 md:block">
         {/* one track per copy moves with the scroll; each tick rests in it at its chapter's start (lib/spine.ts) */}
         <span data-tick-track className="absolute left-0 top-0">
           {CHAPTERS.map((c) => (

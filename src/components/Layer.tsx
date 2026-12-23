@@ -35,9 +35,8 @@ type LayerProps = HTMLAttributes<HTMLElement> & {
  *
  * REVEAL (chapter openers): the body is clipped at the band's TOP instead of the straight front, and the
  * band, now ABOVE the body, paints the inverse: the PREVIOUS surface's colour wherever the tear has not
- * reached. So the chapter's number and title emerge through the torn shape as it sweeps, not at a straight
- * line behind it. The chrome still changes at the straight front: the previous chrome copy moves above
- * the band, clipped to above the front, and the body's own copy is clipped to below it (--front-clip).
+ * reached, and the content rides under the front ([data-wipe-ride]) so the title is never cut by it. The
+ * previous chrome copy sits above the band, clipped to where the tear has not reached (--under-clip).
  *
  * Everything inside the body uses the tokens of `surface`, so incoming text only ever
  * appears on its own background. clip-path also clips hit-testing, so nothing still under
@@ -59,13 +58,13 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
       }}
     />
   )
-  // the previous surface's chrome copy sits ABOVE the band: the torn zone must not cut the wordmark and
-  // spine; they change colour at the straight front, as before (a reveal layer clips it there itself)
+  // the previous surface's chrome copy sits ABOVE the band; in the chrome's columns the wipe clips the two
+  // copies on the torn outline (lib/wipe.ts), so the wordmark and spine are never cut or lost
   const underChrome = (
     <div
       data-layer-under="chrome"
       aria-hidden
-      className="pointer-events-none absolute inset-0 [clip-path:var(--under-clip,inset(0px_0px_0px_0px))]"
+      className="pointer-events-none absolute inset-0 [clip-path:var(--under-clip,inset(-3px_0px_0px_0px))]"
     >
       <LayerChrome />
     </div>
@@ -76,12 +75,12 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
       className={`relative bg-paper text-ink [clip-path:var(--clip,inset(0px_0px_0px_0px))] pr-[var(--gutter-r)] ${bodyClassName ?? ''}`}
     >
       {/* --chrome-clip lets a layer hide its own chrome copy (the hero's night replaces it with a
-          blended one); --front-clip holds a reveal layer's copy to the straight front. Unset: no clip,
-          no stacking context, the chrome as before */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 [clip-path:var(--chrome-clip,var(--front-clip,none))]">
+          blended one). Unset: no clip, no stacking context, the chrome as before */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 [clip-path:var(--chrome-clip,none)]">
         <LayerChrome />
       </div>
-      {children}
+      {/* tall enough that the riding title never runs past the layer's end: the front's travel (half a screen) and the title */}
+      {reveal === undefined ? children : <div data-wipe-ride="" className="min-h-[calc(50lvh+12rem)]">{children}</div>}
     </div>
   )
   return (
@@ -96,7 +95,8 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
     >
       {/* the previous surface, in full: its colour AND its chrome copy, so the wordmark and spine run
           on unbroken until the wipe front replaces them (data-surface set by lib/wipe.ts) */}
-      <div data-layer-under="" aria-hidden className="pointer-events-none absolute inset-0 bg-paper" />
+      {/* 1 px up over the joint: two half-covered edge rows let the page's own colour through as a hairline */}
+      <div data-layer-under="" aria-hidden className="pointer-events-none absolute inset-x-0 -top-px bottom-0 bg-paper" />
       {reveal === undefined ? (
         <>
           {band}

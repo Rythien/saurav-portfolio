@@ -25,7 +25,7 @@ const [TILE_W, TILE_H] = TEAR.tile
 /** Band height: the tail's reach at the envelope's peak, plus the margin and the 2 px overlap. */
 export const BAND = Math.ceil(Math.max(1, TEAR.tail) * TEAR.zPeak * (1 - TEAR.margin) + TEAR.margin * TEAR.zPeak + 4)
 
-const state = { url: '', ready: null as Promise<void> | null }
+const state = { url: '', ready: null as Promise<void> | null, noise: null as Uint8ClampedArray | null }
 const filters = new Map<string, string>()
 
 export const noiseUrl = () => state.url
@@ -36,14 +36,17 @@ export const noiseUrl = () => state.url
  * frame on the first wipe in Edge).
  */
 export function rampFor(Z: number, dir: 'to bottom' | 'to right' = 'to bottom') {
+  const stops = rampStops(Z).map(([at, v]) => `rgb(0 ${(255 * v).toFixed(1)} 0) ${at.toFixed(1)}px`)
+  return `linear-gradient(${dir}, ${stops.join(', ')})`
+}
+
+/** The ramp's stops: [px along the band, value 0..1]. */
+function rampStops(Z: number): [number, number][] {
   const zEff = Z * (1 - TEAR.margin)
   const full = BAND - 2 - TEAR.margin * Z
   const reach = Math.max(1, TEAR.tail) * zEff
   const R = (d: number) => Math.max(d < zEff ? Math.pow(1 - d / zEff, TEAR.rampK) : 0, TEAR.tailH * Math.max(0, 1 - d / (TEAR.tail * zEff)))
-  const stops = Array.from({ length: 12 }, (_, i) => reach * Math.pow((11 - i) / 11, 1.6)).map(
-    (d) => `rgb(0 ${(255 * R(d)).toFixed(1)} 0) ${(full - d).toFixed(1)}px`,
-  )
-  return `linear-gradient(${dir}, ${stops.join(', ')})`
+  return Array.from({ length: 12 }, (_, i) => reach * Math.pow((11 - i) / 11, 1.6)).map((d) => [full - d, R(d)])
 }
 
 const mod = (a: number, m: number) => ((a % m) + m) % m
@@ -71,6 +74,45 @@ export function bandFrame(
     `${rampFor(Z)}, url(${state.url})`,
     `0 0, ${ox.toFixed(1)}px ${oy.toFixed(1)}px`,
   ]
+}
+
+/**
+ * The same threshold as the band's filter, worked out in JS for a few columns: for each x, the runs
+ * [y0, y1) in layer coordinates, between the band's top and the straight front, that the incoming
+ * colour has (reached = true) or has not reached. lib/wipe.ts clips the chrome copies with these, so
+ * the spine and wordmark change colour exactly on the torn outline, not on the straight front.
+ */
+export function tearRuns(p: number, inset: number, vh: number, index: number, region: readonly [number, number] | undefined, xs: number[]) {
+  const noise = state.noise
+  if (!noise) return null
+  const [, , position] = bandFrame(p, inset, vh, index, region)
+  const [ox, oy] = position.split(', ')[1].split(' ').map(parseFloat)
+  const Z = TEAR.zPeak * Math.pow(Math.sin(Math.PI * p), TEAR.shape)
+  const stops = rampStops(Z)
+  const top = inset - BAND + 2
+  // the ramp per band row, interpolated as the gradient does
+  const ramp = new Float32Array(BAND)
+  for (let row = 0, i = 0; row < BAND; row++) {
+    const at = row + 0.5
+    while (i < stops.length - 1 && stops[i + 1][0] < at) i++
+    const [x0, v0] = stops[i]
+    const [x1, v1] = stops[Math.min(i + 1, stops.length - 1)]
+    ramp[row] = 255 * (at <= x0 ? v0 : at >= x1 ? v1 : v0 + ((v1 - v0) * (at - x0)) / (x1 - x0))
+  }
+  return xs.map((x) => {
+    const col = Math.floor(mod(x - ox, TILE_W))
+    const reached: [number, number][] = []
+    const unreached: [number, number][] = top > 0 ? [[0, top]] : []
+    for (let row = Math.max(0, Math.ceil(-top)); row < BAND && top + row < inset; row++) {
+      const on = noise[Math.floor(mod(row + 0.5 - oy, TILE_H)) * TILE_W + col] + ramp[row] >= 255
+      const list = on ? reached : unreached
+      const y = top + row
+      const last = list[list.length - 1]
+      if (last && last[1] >= y - 0.01) last[1] = y + 1
+      else list.push([y, y + 1])
+    }
+    return { x, reached, unreached }
+  })
 }
 
 /**
@@ -163,6 +205,11 @@ export function prepareTear(warmChannels: string) {
     img.src = url
     await img.decode()
     ;(state as { img?: HTMLImageElement }).img = img // keep the decoded image referenced
+    const read = new OffscreenCanvas(TILE_W, TILE_H).getContext('2d', { willReadFrequently: true })!
+    read.drawImage(img, 0, 0)
+    const rgba = read.getImageData(0, 0, TILE_W, TILE_H).data
+    state.noise = new Uint8ClampedArray(TILE_W * TILE_H)
+    for (let i = 0; i < state.noise.length; i++) state.noise[i] = rgba[i * 4]
     state.url = url
     const warm = document.createElement('div')
     warm.setAttribute('aria-hidden', 'true')

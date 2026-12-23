@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { TEAR, WIPE, prefersReducedMotion } from './motion'
-import { BAND, bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
+import { BAND, bandFrame, filterFor, noiseUrl, prepareTear, tearRuns } from './tear'
 
 /**
  * SECTION-LAYER WIPE
@@ -32,7 +32,15 @@ import { BAND, bandFrame, filterFor, noiseUrl, prepareTear } from './tear'
  * A chapter opener (data-layer-reveal, <Layer reveal>) is torn the other way round, so the incoming tear
  * CARRIES the chapter's number and title: while the band is up, the body is clipped at the band's top and
  * the band paints the inverse in the previous surface's colour, over the body. Its region of the tile is
- * the chapter's own (TEAR.openerRegions). The chrome keeps the straight front (--front-clip, --under-clip).
+ * the chapter's own (TEAR.openerRegions).
+ *
+ * The CHROME (spine, wordmark) changes colour on the torn outline too: in its columns only, the incoming
+ * copy shows where the tear has reached and the previous copy where it has not (tearRuns). Changing it
+ * on the straight front left each copy painting its own colour on itself between the two: a broken wordmark.
+ *
+ * An opener's content RIDES under the front while the wipe runs ([data-wipe-ride]), so the chapter title
+ * is always wholly on the incoming colour: at rest in the layer the front would cross it and cut it in two.
+ * No ride at p = 0 or 1, so anchors measure true.
  *
  * Reduced motion: no wipe, no band; each section simply shows its own colour (clipped only to its own box), and the current
  * surface still switches (instantly) for the chrome.
@@ -46,15 +54,50 @@ type LayerRec = {
   top: number
   clip: string
   banded: boolean
+  /** the band's SVG filter. A reveal layer's is on the band only while it shows: its inverse fills from NOTHING, and
+   *  Chromium painted that fill from a hidden, never-shown band: a solid block over the opener after a jump */
+  filter: string
   /** data-layer-still: never wiped in (its top is drawn by the layer itself; see <Layer still>) */
   still: boolean
   /** data-layer-reveal: a chapter opener's region of the tile, or null (see <Layer reveal>) */
   reveal: readonly [number, number] | null
-  /** the previous surface's chrome copy (a reveal layer clips it to above the front) */
+  /** the previous surface's colour field: hidden once wiped (see tick) */
+  field: HTMLElement | null
+  fieldOn: boolean
+  /** the previous surface's chrome copy (a reveal layer clips it to where the tear has not reached) */
   underChrome: HTMLElement | null
-  /** last written --front-clip / --under-clip (reveal layers only) */
-  frontClip: string
+  /** last written --under-clip (reveal layers only) */
+  underClip: string
+  /** an opener's content, and its title's top within the layer */
+  ride: HTMLElement | null
+  titleTop: number
+  rideY: number
+  width: number
+  height: number
 }
+
+/** Clearance between the straight front and the title riding under it, px. */
+const RIDE_GAP = 24
+/** Width of one clip column in the chrome's strips, px. */
+const STRIP = 2
+/** x of every strip the chrome is drawn in (measured with the layers; empty where there is no chrome) */
+let chromeColumns: number[] = []
+
+function measureChrome() {
+  const span = (selector: string, before: number, after: number) => {
+    for (const el of document.querySelectorAll(selector)) {
+      const r = el.getBoundingClientRect()
+      if (el.getClientRects().length) return [r.left - before, r.right + after]
+    }
+    return null
+  }
+  chromeColumns = []
+  for (const s of [span('[data-spine]', 10, 40), span('.wordmark-on-rail', 8, 8)])
+    if (s) for (let x = Math.max(0, Math.floor(s[0])); x < s[1]; x += STRIP) chromeColumns.push(x)
+}
+
+const rects = (columns: NonNullable<ReturnType<typeof tearRuns>>, key: 'reached' | 'unreached') =>
+  columns.map((c) => c[key].map(([y0, y1]) => `M${c.x} ${y0 <= 0 ? -3 : y0}h${STRIP + 0.5}V${y1}h${-STRIP - 0.5}Z`).join('')).join('')
 
 const layers: LayerRec[] = []
 let raf = false
@@ -97,7 +140,15 @@ function headerBottom() {
 /** Positions + under-colours. On register, refresh and resize — never per frame. */
 function measure() {
   const y = window.scrollY
-  for (const l of layers) l.top = l.el.getBoundingClientRect().top + y
+  for (const l of layers) {
+    const box = l.el.getBoundingClientRect()
+    l.top = box.top + y
+    l.width = box.width
+    l.height = box.height
+    const title = l.ride?.querySelector('h2')
+    if (title) l.titleTop = title.getBoundingClientRect().top - l.ride!.getBoundingClientRect().top
+  }
+  measureChrome()
   layers.sort((a, b) => a.top - b.top)
   layers.forEach((l, i) => {
     const prev = layers[i - 1]
@@ -114,11 +165,13 @@ function measure() {
       } else u.hidden = true
     }
     // the band paints this layer's own surface colour; a reveal layer's, the inverse in the previous one's
-    if (!reduce)
-      l.band.style.filter =
+    if (!reduce) {
+      l.filter =
         l.reveal && prev
           ? filterFor(getComputedStyle(prev.body).getPropertyValue('--paper'), true)
           : filterFor(getComputedStyle(l.body).getPropertyValue('--paper'))
+      l.band.style.filter = l.reveal && !l.banded ? '' : l.filter
+    }
   })
   lastY = NaN // force the next tick to repaint
 }
@@ -152,21 +205,40 @@ function tick() {
     // inset shrinks linearly from (1 - startAt)·vh to 0: front from viewport bottom to layer top
     const inset = p >= 1 ? 0 : Math.round((1 - p) * (1 - WIPE.startAt) * vh)
     const banded = wiped && !!noiseUrl() && p > 0 && p < 1
-    // a reveal layer's body shows from the band's top while the band is up (the band covers the rest)
-    const clip = p >= 1 ? FULL : `inset(${l.reveal && banded ? Math.max(0, inset - BAND + 2) : inset}px 0px 0px 0px)`
+    const columns = banded && chromeColumns.length ? tearRuns(p, inset, vh, wipes, l.reveal ?? undefined, chromeColumns) : null
+    // a reveal layer's body shows from the band's top while the band is up (the band covers the rest).
+    // A plain layer's body is clipped straight, plus the chrome strips the tear has reached. A reveal layer's
+    // starts 1 px inside the band (and the layer): a top row half covered by the band let its own colour through.
+    const clip =
+      p >= 1
+        ? FULL
+        : !l.reveal && columns
+          ? `path('M0 ${inset}H${l.width}V${l.height}H0Z${rects(columns, 'reached')}')`
+          : `inset(${l.reveal && banded ? Math.max(1, inset - BAND + 3) : inset}px 0px 0px 0px)`
     if (clip !== l.clip) {
       l.clip = clip
       l.body.style.setProperty('--clip', clip)
     }
     if (l.reveal) {
-      // the chrome changes at the straight front: the body's copy below it, the previous copy above it
-      const fc = p >= 1 ? '' : `${inset}`
-      if (fc !== l.frontClip) {
-        l.frontClip = fc
-        if (fc) l.body.style.setProperty('--front-clip', `inset(${fc}px 0px 0px 0px)`)
-        else l.body.style.removeProperty('--front-clip')
-        l.underChrome?.style.setProperty('--under-clip', fc ? `inset(0px 0px calc(100% - ${fc}px) 0px)` : 'inset(0px 0px 100% 0px)')
+      // the previous chrome copy sits above the band: only where the tear has not reached
+      const under = p >= 1 ? 'inset(0px 0px 100% 0px)' : columns ? `path('${rects(columns, 'unreached') || 'M0 0'}')` : `inset(-3px 0px calc(100% - ${inset}px) 0px)`
+      if (under !== l.underClip) {
+        l.underClip = under
+        l.underChrome?.style.setProperty('--under-clip', under)
       }
+    }
+    // an opener's content rides under the front, so its title is never cut by it
+    const rideY = p > 0 && p < 1 ? Math.max(0, inset + RIDE_GAP - l.titleTop) : 0
+    if (l.ride && rideY !== l.rideY) {
+      l.rideY = rideY
+      l.ride.style.transform = rideY ? `translate3d(0, ${rideY.toFixed(1)}px, 0)` : ''
+    }
+    // once wiped, the field under the layer has no job, and at a fractional boundary its last pixel row
+    // showed through under the body: a one-pixel accent line where a red layer came before a black one
+    const fieldOn = p < 1
+    if (l.field && fieldOn !== l.fieldOn) {
+      l.fieldOn = fieldOn
+      l.field.style.visibility = fieldOn ? '' : 'hidden'
     }
     // the torn zone ahead of the front, only while this layer is mid-wipe
     if (wiped && noiseUrl()) {
@@ -180,6 +252,7 @@ function tick() {
       if (on !== l.banded) {
         l.banded = on
         l.band.style.visibility = on ? 'visible' : 'hidden'
+        if (l.reveal) l.band.style.filter = on ? l.filter : ''
       }
     }
     // the surface under the header: the last layer whose colour front has reached it
@@ -204,10 +277,18 @@ export function registerLayer(el: HTMLElement) {
     top: 0,
     clip: '',
     banded: false,
+    filter: '',
     still: el.hasAttribute('data-layer-still'),
     reveal: r === undefined ? null : TEAR.openerRegions[Number(r)],
     underChrome: el.querySelector<HTMLElement>(':scope > [data-layer-under="chrome"]'),
-    frontClip: 'unset',
+    underClip: 'unset',
+    field: el.querySelector<HTMLElement>(':scope > [data-layer-under=""]'),
+    fieldOn: true,
+    ride: body.querySelector<HTMLElement>(':scope > [data-wipe-ride]'),
+    titleTop: 0,
+    rideY: 0,
+    width: 0,
+    height: 0,
   }
   layers.push(rec)
   if (!raf) {
@@ -227,7 +308,6 @@ export function registerLayer(el: HTMLElement) {
     const i = layers.indexOf(rec)
     if (i >= 0) layers.splice(i, 1)
     body.style.removeProperty('--clip')
-    body.style.removeProperty('--front-clip')
     if (current === el) current = null
     if (!layers.length && raf) {
       raf = false
