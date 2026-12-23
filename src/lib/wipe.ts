@@ -207,13 +207,14 @@ function tick() {
     const banded = wiped && !!noiseUrl() && p > 0 && p < 1
     const columns = banded && chromeColumns.length ? tearRuns(p, inset, vh, wipes, l.reveal ?? undefined, chromeColumns) : null
     // a reveal layer's body shows from the band's top while the band is up (the band covers the rest).
-    // A plain layer's body is clipped straight, plus the chrome strips the tear has reached.
+    // A plain layer's body is clipped straight, plus the chrome strips the tear has reached. A reveal layer's
+    // starts 1 px inside the band (and the layer): a top row half covered by the band let its own colour through.
     const clip =
       p >= 1
         ? FULL
         : !l.reveal && columns
           ? `path('M0 ${inset}H${l.width}V${l.height}H0Z${rects(columns, 'reached')}')`
-          : `inset(${l.reveal && banded ? Math.max(0, inset - BAND + 2) : inset}px 0px 0px 0px)`
+          : `inset(${l.reveal && banded ? Math.max(1, inset - BAND + 3) : inset}px 0px 0px 0px)`
     if (clip !== l.clip) {
       l.clip = clip
       l.body.style.setProperty('--clip', clip)
