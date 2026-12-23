@@ -53,7 +53,17 @@ function collisions(GAP) {
       if (cs.visibility === 'hidden' || +cs.opacity === 0) continue
       const range = document.createRange()
       range.selectNodeContents(n)
-      for (const r of range.getClientRects()) if (onScreen(r)) rects.push({ r, t: n.textContent.trim().slice(0, 24) })
+      // only the part an ancestor does not clip is drawn (the zoom's name outgrows its pinned screen)
+      const clips = []
+      for (let e = el; e; e = e.parentElement) if (/clip|hidden/.test(getComputedStyle(e).overflow)) clips.push(e.getBoundingClientRect())
+      for (const full of range.getClientRects()) {
+        const r = clips.reduce((q, c) => {
+          const left = Math.max(q.left, c.left), top = Math.max(q.top, c.top)
+          const right = Math.min(q.right, c.right), bottom = Math.min(q.bottom, c.bottom)
+          return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }
+        }, full)
+        if (onScreen(r) && r.height > 0) rects.push({ r, t: n.textContent.trim().slice(0, 24) })
+      }
     }
     return rects
   }
