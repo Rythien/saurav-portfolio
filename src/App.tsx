@@ -69,10 +69,10 @@ function Day() {
           work); ONE red statement, verbatim from profile.ts, closes it; the next chapter wipes back
           to paper. Chapter 04 has no slate detail: it closes into night instead.
         */}
-        {/* CHAPTER 02 · BY DAY: opens on the zoom (badge → statement, paper → red), then the role, the about text,
+        {/* CHAPTER 02 · BY DAY: opens on the zoom (the badge grows until only its red is left), then the role, the about text,
             the toolkit. Closes on subRole's first clause */}
         <Layer as="div" surface="paper" reveal={1}>
-          <ChapterZoom index={1} id="by-day" statement="Securing [networks]." />
+          <ChapterZoom index={1} id="by-day" />
           <ChipRow chips={CHIPS.byDay} />
           <AboutSection />
         </Layer>

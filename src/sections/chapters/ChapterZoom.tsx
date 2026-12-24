@@ -1,56 +1,57 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useLayoutEffect, useRef } from 'react'
+import badge from '../../assets/chapters/badge-02.svg?raw'
 import { CHAPTERS, type ChapterIndex } from '../../lib/chapters'
 import { prefersReducedMotion } from '../../lib/motion'
 
 /**
- * A chapter opener as a ZOOM: a round badge (number, the chapter's statement, the name) in a pinned
- * screen that scales up with the scroll until the statement fills it and the ring is long gone, while the
- * surface crossfades paper → red inside the zoom. Then the pin lets go and the body follows.
+ * A chapter opener as a ZOOM: the finished badge artwork (assets/chapters/badge-02.svg, inlined untouched so its
+ * groups can move) in a pinned screen, scaled up with the scroll until its red disc fills the screen and only
+ * the red is left. Then the pin lets go and the body follows.
  *
- * ONE transform: scale on the wrapper, linear in pin progress, from 1 to ZOOM.max. The ring and the words
- * are its children and have no tween of their own. The badge is LAID OUT at its largest size and scaled
- * DOWN, so progress 1 is scale(1) and the type is never rasterised small and blown up.
+ * ONE scale, on the promoted wrapper, exponential in pin progress (max^p): zoom is perceived as a ratio. It is
+ * LAID OUT at its largest size and scaled DOWN. Inside it the artwork's groups move with the same progress:
+ * the digits part, the title comes in between them, the rings and flicks turn, then everything light fades out.
  *
- * Beside the transform, two compositor-only writes: the red field's opacity, and the accent word's colour,
- * which is two stacked copies (signal is the red surface's own colour, so it would vanish there).
- *
- * Reduced motion: no pin, no scale animation, no crossfade: the badge at a readable size in a normal block.
+ * Reduced motion: no pin, no animation: the badge in a normal block, digits apart and title showing.
  */
 const ZOOM = {
   /** Visual scale at the end of the pin (1 at the start). */
-  max: 30,
-  /** The scale at which the statement spans FILL of the viewport width. */
-  fillAt: 20,
-  fill: 0.92,
+  max: 28,
   /** Pin length, in viewports of scroll. */
   length: 2,
   /** The badge is redrawn each time its scale has grown or shrunk by this factor. */
   redraw: 1.5,
-  /** Progress over which the surface turns red. */
-  fade: [0.35, 0.7],
-  /** Ring diameter at rest, px, and as a share of a narrow viewport. */
-  ring: 260,
-  ringVw: 0.66,
-  /** Reduced motion: the badge's diameter. */
-  still: 560,
+  /** SVG width at scale 1, as a share of the viewport's LONGER side: of a portrait width it would not fill. */
+  width: 0.115,
+  /** How far each digit, with its lobe, travels: viewBox units. */
+  split: 290,
+  splitAt: [0.15, 0.45],
+  titleAt: [0.3, 0.45],
+  titleFrom: 0.85,
+  fadeAt: [0.85, 1],
+  /** Degrees over the whole pin. */
+  rings: 25,
+  flicks: -18,
+  /** Reduced motion: the SVG's width, px. */
+  still: 640,
 }
 
-export default function ChapterZoom({ index, id, statement }: { index: ChapterIndex; id: string; statement: string }) {
+const ramp = (p: number, [from, to]: number[]) => gsap.utils.clamp(0, 1, (p - from) / (to - from))
+
+export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: string }) {
   const c = CHAPTERS[index]
   const pinRef = useRef<HTMLDivElement>(null)
   const zoomRef = useRef<HTMLDivElement>(null)
-  const fieldRef = useRef<HTMLDivElement>(null)
-  // "Securing [networks]." → one line per word, the bracketed one accented
-  const lines = statement.split(' ').map((w) => w.match(/^([^[]*)(?:\[([^\]]*)\])?(.*)$/)!.slice(1))
-
   useLayoutEffect(() => {
     const pin = pinRef.current!
     const zoom = zoomRef.current!
-    const field = fieldRef.current!
     const reduce = prefersReducedMotion()
-    const text = zoom.querySelector<HTMLElement>('[data-zoom-statement]')!
+    const groups = (...ids: string[]) => ids.map((g) => zoom.querySelector<SVGGElement>(`#${g}`)!)
+    const left = groups('num-left', 'lobe-left')
+    const right = groups('num-right', 'lobe-right')
+    const [rings, flicks, title, numLeft, numRight] = groups('rings', 'flicks', 'title', 'num-left', 'num-right')
     let progress = 0
 
     // will-change keeps the wrapper on the compositor, which then STRETCHES the bitmap it first drew: the badge,
@@ -64,38 +65,46 @@ export default function ChapterZoom({ index, id, statement }: { index: ChapterIn
       requestAnimationFrame(() => requestAnimationFrame(() => (zoom.style.willChange = 'transform')))
     }
 
+    // the artwork's state at pin progress p
+    const pose = (p: number) => {
+      const x = ZOOM.split * ramp(p, ZOOM.splitAt)
+      for (const el of left) el.setAttribute('transform', `translate(${-x} 0)`)
+      for (const el of right) el.setAttribute('transform', `translate(${x} 0)`)
+      const t = ramp(p, ZOOM.titleAt)
+      const out = 1 - ramp(p, ZOOM.fadeAt)
+      title.setAttribute('transform', `translate(500 500) scale(${ZOOM.titleFrom + (1 - ZOOM.titleFrom) * t}) translate(-500 -500)`)
+      title.setAttribute('opacity', String(t * out))
+      for (const el of [rings, numLeft, numRight]) el.setAttribute('opacity', String(out))
+      rings.setAttribute('transform', `rotate(${ZOOM.rings * p} 500 500)`)
+      flicks.setAttribute('transform', `rotate(${ZOOM.flicks * p} 500 500)`)
+    }
+
     const draw = () => {
       if (reduce) return
-      const at = 1 + (ZOOM.max - 1) * progress
+      const at = Math.pow(ZOOM.max, progress)
       zoom.style.transform = `scale(${at / ZOOM.max})`
       if (at > drawnAt * ZOOM.redraw || at < drawnAt / ZOOM.redraw) redraw(at)
       clearTimeout(settle)
       settle = window.setTimeout(() => at !== drawnAt && redraw(at), 140)
-      field.style.opacity = String(gsap.utils.clamp(0, 1, (progress - ZOOM.fade[0]) / (ZOOM.fade[1] - ZOOM.fade[0])))
-      const onRed = progress >= ZOOM.fade[1]
-      for (const el of zoom.querySelectorAll<HTMLElement>('[data-accent]'))
-        el.style.opacity = (el.dataset.accent === 'red') === onRed ? '1' : '0'
+      pose(progress)
     }
 
-    // the badge at its NATURAL (largest) size: everything on it is a share of the ring's diameter, --d
+    // the badge at its NATURAL (largest) size
     const size = () => {
       const vw = document.documentElement.clientWidth
-      const d = Math.min(ZOOM.ring, vw * ZOOM.ringVw) * ZOOM.max
-      zoom.style.setProperty('--d', `${d}px`)
-      // the statement's own size: whatever makes its longest line FILL the viewport at scale fillAt
-      text.style.fontSize = '100px'
-      const widest = Math.max(...[...text.children].map((l) => (l as HTMLElement).offsetWidth))
-      text.style.fontSize = `${(100 * ZOOM.fill * vw * (ZOOM.max / ZOOM.fillAt)) / widest}px`
       if (reduce) {
-        const k = Math.min(ZOOM.still, vw * 0.9) / d
-        zoom.style.transform = `scale(${k})`
-        pin.style.height = `${d * k + 160}px`
+        const w = Math.min(ZOOM.still, vw * 0.9)
+        zoom.style.setProperty('--w', `${w}px`)
+        pin.style.height = `${w + 96}px`
+        pose(ZOOM.titleAt[1])
+        rings.removeAttribute('transform')
+        flicks.removeAttribute('transform')
+        return
       }
+      zoom.style.setProperty('--w', `${ZOOM.width * Math.max(vw, window.innerHeight) * ZOOM.max}px`)
       draw()
     }
     size()
-    let alive = true
-    document.fonts?.ready.then(() => alive && size())
     ScrollTrigger.addEventListener('refreshInit', size)
 
     const trigger = reduce
@@ -117,7 +126,6 @@ export default function ChapterZoom({ index, id, statement }: { index: ChapterIn
         })
 
     return () => {
-      alive = false
       clearTimeout(settle)
       ScrollTrigger.removeEventListener('refreshInit', size)
       trigger?.kill()
@@ -136,50 +144,13 @@ export default function ChapterZoom({ index, id, statement }: { index: ChapterIn
       <div className="mr-[calc(var(--gutter-r)*-1)]">
         <div ref={pinRef} data-zoom-pin className="relative z-[2] h-[100svh] overflow-clip">
           {/* the resting badge's top: what the wipe keeps under its front (lib/wipe.ts) */}
-          <div data-wipe-title aria-hidden className="absolute left-0 h-0 w-0" style={{ top: `calc(50% - min(${ZOOM.ring / 2}px, ${ZOOM.ringVw * 50}vw))` }} />
-          <div ref={fieldRef} data-surface="red" aria-hidden className="absolute inset-0 bg-paper opacity-0 will-change-[opacity]" />
-          {/* a point at the screen's centre; the badge hangs around it, so it scales about the statement */}
-          <div
-            ref={zoomRef}
-            data-zoom
-            aria-hidden
-            className="absolute left-1/2 top-1/2 h-0 w-0 origin-top-left text-ink will-change-transform"
-          >
+          <div data-wipe-title aria-hidden className="absolute left-0 h-0 w-0" style={{ top: `calc(50% - ${(ZOOM.width / 2) * 100}vmax)` }} />
+          {/* a point at the screen's centre; the badge hangs around it, so it scales about its own centre */}
+          <div ref={zoomRef} data-zoom aria-hidden className="absolute left-1/2 top-1/2 h-0 w-0 origin-top-left will-change-transform">
             <div
-              className="absolute left-0 top-0 h-[var(--d)] w-[var(--d)] -translate-x-1/2 -translate-y-1/2 rounded-full border-ink"
-              style={{ borderWidth: 'calc(var(--d) / 110)' }}
+              className="absolute left-0 top-0 w-[var(--w)] -translate-x-1/2 -translate-y-1/2 [&>svg]:block [&>svg]:w-full [&>svg]:overflow-visible"
+              dangerouslySetInnerHTML={{ __html: badge }}
             />
-            <p className="chapter-title absolute left-0 top-[calc(var(--d)*-0.25)] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[length:calc(var(--d)*0.27)] leading-none tabular-nums">
-              {c.n}
-            </p>
-            <p
-              data-zoom-statement
-              className="statement absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center leading-[0.9]"
-            >
-              {lines.map(([pre, accent, post]) => (
-                <span key={pre + accent} className="mx-auto block w-max">
-                  {pre}
-                  {accent && (
-                    <span className="relative inline-block">
-                      <span data-accent="paper" className="text-signal will-change-[opacity]">
-                        {accent}
-                      </span>
-                      <span
-                        data-accent="red"
-                        data-surface="red"
-                        className="absolute left-0 top-0 text-signal opacity-0 will-change-[opacity]"
-                      >
-                        {accent}
-                      </span>
-                    </span>
-                  )}
-                  {post}
-                </span>
-              ))}
-            </p>
-            <p className="chapter-title absolute left-0 top-[calc(var(--d)*0.27)] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[length:calc(var(--d)*0.12)] leading-none">
-              {c.name}
-            </p>
           </div>
         </div>
       </div>
