@@ -103,8 +103,6 @@ export const PRELOADER = {
 export const TICKER = {
   /** Resting speed of every ticker. */
   pxPerSecond: 48,
-  /** Photo band: a slow breath between sections, not a scroll moment. */
-  photoPxPerSecond: 16,
   /** Footer ticker: extra speed per px/frame of scroll velocity. */
   boostPerVelocity: 0.12,
   /** Footer ticker: ceiling on timeScale. */
@@ -256,6 +254,32 @@ export const PHOTO = {
   },
   /** Reduced motion: the fade on arrival, seconds. */
   fade: 0.6,
+} as const
+
+/**
+ * CHAPTER 03's COLLAGE (sections/chapters/NightCollage.tsx): an entrance that plays once by time, then parallax.
+ */
+export const COLLAGE = {
+  /** ScrollTrigger start: 35% of the section uncovered by the wipe (top at 0.34 of the screen). */
+  start: 'top 35%',
+  /** Seconds between one piece starting and the next: torn, BY, NIGHT, splat, loop, taped. */
+  step: 0.12,
+  duration: DUR.grand,
+  fade: DUR.quick,
+  ease: EASE.enter.gsap,
+  /** The taped photo's slight overshoot. */
+  settle: 'back.out(1.4)',
+  /** night-torn: rises this far, from this scale, turned this much past its resting tilt (-3 → -8). */
+  rise: 80,
+  tornScale: 1.08,
+  tornTurn: -5,
+  /** BY and NIGHT start this far below their masks, percent of their own height. */
+  maskFrom: 115,
+  splatScale: 0.6,
+  loopTurn: -60,
+  drop: 60,
+  /** Parallax rates (lib/parallax.ts): 1 = with the page. The title has none. */
+  rates: { torn: 0.92, splat: 0.85, taped: 0.8 },
 } as const
 
 /** Layout constants that motion depends on (anchor offsets). Keep in step with index.css. */

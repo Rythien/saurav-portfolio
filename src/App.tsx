@@ -1,7 +1,6 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import HeroSection from './sections/HeroSection'
-import PhotoBand from './sections/PhotoBand'
 import AboutSection from './sections/AboutSection'
 import ServicesSection from './sections/ServicesSection'
 import ProjectsSection from './sections/ProjectsSection'
@@ -11,6 +10,7 @@ import ChapterTitle from './sections/chapter01/ChapterTitle'
 import Education from './sections/chapter01/Education'
 import ChapterHead from './sections/chapters/ChapterHead'
 import ChapterZoom from './sections/chapters/ChapterZoom'
+import NightCollage from './sections/chapters/NightCollage'
 import RedStatement from './sections/chapters/RedStatement'
 import NightSet from './sections/chapters/NightSet'
 import Layer from './components/Layer'
@@ -27,21 +27,15 @@ const Night = lazy(() => import('./night/Night'))
 /**
  * CHIPS (components/Chip.tsx): framed thumbnails, 15-20vw, in rows of their own between blocks (they take
  * layout space, so they never cover text). size is the vw fraction, x the left edge across the column's
- * free width, y the stagger as a fraction of the row's largest chip. Every non-plate photo is a chip,
- * once each: the dominant class is limited by the photos there are (chapter 03 has none: its band already
- * carries p04, p06 and p07). The content figure (Education) is mounted at chip size too, and
- * chapter 03's band tiles are chips in a ticker (sections/PhotoBand.tsx).
+ * free width, y the stagger as a fraction of the row's largest chip. Chapter 03 has none: its opener is a
+ * collage of three of his photos (sections/chapters/NightCollage.tsx), which therefore appear nowhere else
+ * as chips or plates. The content figure (Education) is mounted at chip size too.
  */
 const CHIPS: Record<string, ChipSpec[]> = {
   /** 01 GROUNDWORK, after the degrees, on black: paper mounts. */
-  groundwork: [
-    { photo: PHOTOS.purpleLeds, size: 0.17, x: 0.12, y: 0 },
-    { photo: PHOTOS.letterbox, size: 0.15, x: 0.78, y: 0.55 },
-  ],
+  groundwork: [{ photo: PHOTOS.letterbox, size: 0.15, x: 0.78, y: 0 }],
   /** 02 BY DAY, between the chapter title and About, on paper: ink mount. */
   byDay: [{ photo: PHOTOS.kitchen, size: 0.2, x: 0.7, y: 0 }],
-  /** 04 AFTER HOURS, after Contact, on paper: ink mount. */
-  afterHours: [{ photo: PHOTOS.handsWood, size: 0.18, x: 0.2, y: 0 }],
 }
 
 const isNight = () => location.hash === '#night'
@@ -82,23 +76,21 @@ function Day() {
         <Layer as="div" surface="red">
           <RedStatement text="Securing [networks]." plate={PLATES.byDay} />
         </Layer>
-        {/* CHAPTER 03 · BY NIGHT: his photos, then the work (the pinned track). Closes on subRole's second clause */}
+        {/* CHAPTER 03 · BY NIGHT: a photo collage, then the work (the pinned track). Closes on subRole's second clause */}
         <Layer as="div" surface="paper" reveal={2}>
-          <ChapterHead index={2} id="by-night" />
-          <PhotoBand />
+          <NightCollage id="by-night" />
         </Layer>
         <Layer as="div" surface="slate">
           <ProjectsSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text="Building cafe websites and playing [guitar]." plate={PLATES.byNight} />
+          <RedStatement text="Building cafe websites and playing [guitar]." />
         </Layer>
         {/* CHAPTER 04 · AFTER HOURS: the handoff on paper, one red statement (the whole heroTagline:
             a question, then the invitation), then night: NIGHT SET (the hand-off into the game) and the footer */}
         <Layer as="div" surface="paper" reveal={3}>
           <ChapterHead index={3} id="after-hours" />
           <ContactSection />
-          <ChipRow chips={CHIPS.afterHours} />
         </Layer>
         <Layer as="div" surface="red">
           <RedStatement fitViewport text={['Have you ever heard the silence spill its darkest secret?', 'Stick around and [find out].']} />

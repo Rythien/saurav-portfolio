@@ -21,12 +21,12 @@ const GAP = 8 // px of clearance a chip keeps from text, media and chrome
 const SIGNAL = 'rgb(229, 55, 12)'
 // EXPECTED CHIPS PER CHAPTER (2026-12-13; App.tsx, CHIPS says why): every non-plate photo once.
 const EXPECT = [
-  [2, '01: two'],
+  [1, '01: one'],
   [1, '02: one'],
-  [0, '03: none (the band carries its photos)'],
-  [1, '04: one'],
+  [0, '03: none (its opener is a collage)'],
+  [0, '04: none'],
 ]
-const SIDES = ['L', 'R', 'R', 'L']
+const SIDES = ['R', 'R']
 
 let fail = false
 const check = (vp, name, ok, detail) => {
@@ -201,7 +201,7 @@ const NARROW = [
         )
         check(vp.name, `chip sides as placed (${SIDES.join(' ')})`, s.sides.join() === SIDES.join(), s.sides.join(' '))
       } else {
-        check(vp.name, 'plates still present', s.per.reduce((a, c) => a + c.plates, 0) === 3)
+        check(vp.name, 'plates still present', s.per.reduce((a, c) => a + c.plates, 0) === 2)
       }
       {
         const [lo, hi] = vp.width >= 1024 ? [0.15, 0.2] : [0.3, 0.4]
@@ -220,12 +220,6 @@ const NARROW = [
           pct(s.sizes),
         )
         check(vp.name, `mounted figure (Education) is ${lo * 100}–${hi * 100}vw`, s.mounts.length === 1 && s.mounts.every(inRange), pct(s.mounts))
-        check(
-          vp.name,
-          `band tiles (03) are chips: square, ${lo * 100}–${hi * 100}vw, 3 px mount, a visible gap`,
-          s.band.length >= 6 && s.band.every((t) => t.sq && inRange(t.w) && t.b === '3px' && t.g >= 3),
-          `${s.band.length} tiles, ${pct([...new Set(s.band.map((t) => +t.w.toFixed(4)))])}, square ${s.band.every((t) => t.sq)}`,
-        )
         check(
           vp.name,
           'chip mount: 3 px border, a visible gap',

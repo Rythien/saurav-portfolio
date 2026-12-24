@@ -22,12 +22,6 @@ export const PHOTOS = {
   letterbox: { src: IG.guitarLetterbox, w: 360, h: 640, alt: '', crop: [67, 228, 206, 230] },
   /** p04: guitar, kitchen, face out of frame. */
   kitchen: { src: IG.guitarKitchen, w: 640, h: 360, alt: '' },
-  /** p05: the neon room. The strongest music shot: chapter 03's plate, and nothing else on the page. */
-  neonRoom: { src: IG.guitarNeonRoom, w: 640, h: 360, alt: '' },
-  /** p06: purple LEDs, head down over the neck. */
-  purpleLeds: { src: IG.guitarPurpleLeds, w: 360, h: 640, alt: '' },
-  /** p07: hands on a wood-grain guitar. */
-  handsWood: { src: IG.guitarHandsWood, w: 540, h: 258, alt: '' },
   /** p08: waterfront at night. */
   waterfront: { src: IG.waterfront, w: 512, h: 640, alt: '' },
 } satisfies Record<string, Photo>
@@ -41,8 +35,6 @@ export const PLATES = {
   groundwork: PHOTOS.waterfront,
   /** 02 BY DAY, "Securing [networks]." */
   byDay: PHOTOS.portrait,
-  /** 03 BY NIGHT, "Building cafe websites and playing [guitar]." */
-  byNight: PHOTOS.neonRoom,
-  // 04 AFTER HOURS: no plate. The only photo left that suits it (purpleLeds) is 360 px wide: at 40vw it
-  // would be upscaled 1.6×. A chip instead.
+  // 03 BY NIGHT: none. Its photos are the opener's collage (p05, p06, p07: assets/collage/).
+  // 04 AFTER HOURS: none.
 } satisfies Record<string, Photo>
