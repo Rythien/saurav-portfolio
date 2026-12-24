@@ -74,9 +74,23 @@ function collisions(GAP) {
     if (!chips.length && !plates.length) continue
     const inPhoto = (el) => !!el.closest('[data-chip], [data-plate]')
     const text = textRects(body, inPhoto)
+    // what can be SEEN of a piece of media: its box cut down by every ancestor that clips (chapter 02's
+    // zoom badge is thousands of px wide inside a pinned screen that clips it)
+    const seen = (m) => {
+      let { left, top, right, bottom } = m.getBoundingClientRect()
+      for (let e = m.parentElement; e && e !== body; e = e.parentElement) {
+        const cs = getComputedStyle(e)
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue
+        const r = e.getBoundingClientRect()
+        if (cs.overflowX !== 'visible') (left = Math.max(left, r.left)), (right = Math.min(right, r.right))
+        if (cs.overflowY !== 'visible') (top = Math.max(top, r.top)), (bottom = Math.min(bottom, r.bottom))
+      }
+      return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }
+    }
     const media = [...body.querySelectorAll('img, video, canvas, svg')]
       .filter((m) => !inPhoto(m))
-      .map((m) => m.getBoundingClientRect())
+      .map(seen)
+      .filter((r) => r.height > 0)
       .filter(onScreen)
     const headings = [...body.querySelectorAll('h1, h2, h3, h4')].map((h) => h.getBoundingClientRect()).filter(onScreen)
     // A photo cut by its layer's edge is a defect only where that edge is SEEN: the top edge once the

@@ -262,6 +262,8 @@ export const PHOTO = {
 export const COLLAGE = {
   /** ScrollTrigger start: 35% of the section uncovered by the wipe (top at 0.34 of the screen). */
   start: 'top 35%',
+  /** Below 1024: the small pair's own start, when its box enters the screen (its parallax holds it higher than that). */
+  pairStart: 'top bottom',
   /** Seconds between one piece starting and the next: torn, BY, NIGHT, splat, loop, taped. */
   step: 0.12,
   duration: DUR.grand,

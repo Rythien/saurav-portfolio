@@ -17,6 +17,9 @@ import { registerDrift } from '../../lib/parallax'
  * (lib/parallax.ts) and [data-in] for the entrance, so the two never write to the same element. The entrance
  * plays once, by time, after every image has decoded. Transform and opacity only.
  *
+ * Below 1024 night-torn is cropped to 55svh and the two small photos sit under it, on screen when the section
+ * rests; they get an entrance of their own, played when THEY come into view.
+ *
  * Reduced motion: the final layout, nothing moves.
  *
  * "In view" is measured on what can be SEEN: the chapter's wipe covers this section until its top is half way
@@ -33,6 +36,7 @@ export default function NightCollage({ id }: { id: string }) {
       registerDrift(el.parentElement!, el, Number(el.dataset.drift)),
     )
     let alive = true
+    const wide = matchMedia('(min-width: 1024px)').matches
     const ctx = gsap.context(() => {
       const c = COLLAGE
       gsap.set(one('torn'), { y: c.rise, scale: c.tornScale, rotation: c.tornTurn, opacity: 0 })
@@ -50,10 +54,16 @@ export default function NightCollage({ id }: { id: string }) {
       tl.to(one('torn'), { ...to, y: 0, scale: 1, rotation: 0, opacity: 1 }, at(0))
         .to(one('by'), { ...to, yPercent: 0 }, at(1))
         .to(one('night'), { ...to, yPercent: 0 }, at(2))
-        .to(one('splat'), { ...to, scale: 1, opacity: 1 }, at(3))
-        .to(one('loop'), { ...to, rotation: 0, opacity: 1 }, at(4))
-        .to(one('taped'), { duration: c.duration, ease: c.settle, y: 0 }, at(5))
-        .to(one('taped'), { duration: c.fade, opacity: 1 }, at(5))
+      if (wide) playPair(tl, at(3))
+    }
+    // splat, loop, taped: part of the one timeline from 1024, their own below it
+    const playPair = (tl: gsap.core.Timeline, from: number) => {
+      const c = COLLAGE
+      const to = { duration: c.duration, ease: c.ease }
+      tl.to(one('splat'), { ...to, scale: 1, opacity: 1 }, from)
+        .to(one('loop'), { ...to, rotation: 0, opacity: 1 }, from + c.step)
+        .to(one('taped'), { duration: c.duration, ease: c.settle, y: 0 }, from + 2 * c.step)
+        .to(one('taped'), { duration: c.fade, opacity: 1 }, from + 2 * c.step)
     }
 
     const images = [...root.querySelectorAll('img')]
@@ -61,6 +71,13 @@ export default function NightCollage({ id }: { id: string }) {
       if (!alive) return
       ctx.add(() => {
         ScrollTrigger.create({ trigger: root, start: COLLAGE.start, once: true, onEnter: play })
+        if (!wide)
+          ScrollTrigger.create({
+            trigger: root.querySelector('[data-pair]'),
+            start: COLLAGE.pairStart,
+            once: true,
+            onEnter: () => playPair(gsap.timeline(), 0),
+          })
       })
     })
 
@@ -79,7 +96,7 @@ export default function NightCollage({ id }: { id: string }) {
     <div
       ref={ref}
       data-collage
-      className="relative flex flex-col overflow-x-clip pb-16 pt-28 [--title:min(38vw,20rem)] lg:block lg:h-[100svh] lg:min-h-[36rem] lg:p-0 lg:[--title:min(22.2vw,39.5svh)]"
+      className="relative flex flex-col overflow-x-clip pb-16 pt-[4.5rem] [--title:min(38vw,20svh,20rem)] md:pt-20 lg:block lg:h-[100svh] lg:min-h-[36rem] lg:p-0 lg:[--title:min(22.2vw,39.5svh)]"
     >
       <div className="page-pad pointer-events-none relative z-[3] lg:absolute lg:left-0 lg:top-1/2 lg:-translate-y-1/2">
         <p className="label mb-3 text-ink">03</p>
@@ -97,17 +114,17 @@ export default function NightCollage({ id }: { id: string }) {
         </h2>
       </div>
 
-      <div className="pointer-events-none relative z-[1] mx-auto mt-[calc(var(--title)*-0.2)] w-[90%] lg:absolute lg:left-[42%] lg:top-[10%] lg:mt-0 lg:h-[82%] lg:w-[38%]">
+      <div className="pointer-events-none relative z-[1] mx-auto mt-[calc(var(--title)*-0.2)] h-[55svh] w-[min(90%,51svh)] lg:absolute lg:left-[42%] lg:top-[10%] lg:mt-0 lg:h-[82%] lg:w-[38%]">
         <div data-drift={COLLAGE.rates.torn} className="h-full w-full">
           <div data-in="torn" className="h-full w-full">
-            {picture(torn, 780, 990, 'h-auto w-full -rotate-3 lg:h-full lg:object-contain')}
+            {picture(torn, 780, 990, 'h-full w-full -rotate-3 object-cover object-[50%_30%] lg:object-contain lg:object-center')}
           </div>
         </div>
       </div>
 
       {/* side by side below 1024; from 1024 each takes its own corner */}
-      <div className="pointer-events-none mt-10 grid grid-cols-2 items-center gap-x-2 px-3 lg:contents">
-        <div className="relative z-[1] mx-auto aspect-square w-[72%] lg:absolute lg:right-[4%] lg:top-[16%] lg:w-[22%]">
+      <div data-pair className="pointer-events-none relative z-[2] -mt-6 grid grid-cols-2 items-center gap-x-2 px-3 md:-mt-[11svh] lg:contents">
+        <div className="relative z-[1] mx-auto aspect-square w-[min(62%,17svh)] lg:absolute lg:right-[4%] lg:top-[16%] lg:w-[22%]">
           <div data-drift={COLLAGE.rates.splat} className="relative h-full w-full">
             <div data-in="splat" className="h-full w-full">
               {picture(splat, 600, 600, 'h-full w-full')}
@@ -119,7 +136,7 @@ export default function NightCollage({ id }: { id: string }) {
           </div>
         </div>
 
-        <div className="relative z-[2] lg:absolute lg:bottom-[5%] lg:right-[2%] lg:w-[28%]">
+        <div className="relative z-[2] mx-auto w-[min(88%,24svh)] lg:absolute lg:bottom-[5%] lg:right-[2%] lg:w-[28%]">
           <div data-drift={COLLAGE.rates.taped}>
             <div data-in="taped">{picture(taped, 808, 572, 'h-auto w-full -rotate-6')}</div>
           </div>
