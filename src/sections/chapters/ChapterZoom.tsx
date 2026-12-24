@@ -12,7 +12,8 @@ import { prefersReducedMotion } from '../../lib/motion'
  *
  * ONE scale, on the promoted wrapper, exponential in pin progress (max^p): zoom is perceived as a ratio. It is
  * LAID OUT at its largest size and scaled DOWN. Inside it the artwork's groups move with the same progress:
- * the digits part, the title comes in between them, the rings and flicks turn, then everything light fades out.
+ * the digits part, the title comes in between them and the rings and flicks turn, all done by 0.45: after that
+ * nothing inside the SVG changes, only the wrapper's scale. The end fade is a red cover OVER the wrapper.
  *
  * Reduced motion: no pin, no animation: the badge in a normal block, digits apart and title showing.
  */
@@ -23,15 +24,18 @@ const ZOOM = {
   length: 2,
   /** The badge is redrawn each time its scale has grown or shrunk by this factor. */
   redraw: 1.5,
-  /** SVG width at scale 1, as a share of the viewport's LONGER side: of a portrait width it would not fill. */
+  /** SVG width at scale 1: a share of a landscape screen's width; on portrait, the larger of the two shares. */
   width: 0.115,
-  /** How far each digit, with its lobe, travels: viewBox units. */
+  portrait: { ofHeight: 0.115, ofWidth: 0.4, split: 200 },
+  /** How far each digit, with its lobe, travels on landscape: viewBox units. */
   split: 290,
   splitAt: [0.15, 0.45],
   titleAt: [0.3, 0.45],
   titleFrom: 0.85,
-  fadeAt: [0.85, 1],
-  /** Degrees over the whole pin. */
+  /** The red cover's fade. */
+  coverAt: [0.85, 1],
+  /** Degrees, turned over turnAt. */
+  turnAt: [0, 0.45],
   rings: 25,
   flicks: -18,
   /** Reduced motion: the SVG's width, px. */
@@ -44,14 +48,18 @@ export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: st
   const c = CHAPTERS[index]
   const pinRef = useRef<HTMLDivElement>(null)
   const zoomRef = useRef<HTMLDivElement>(null)
+  const coverRef = useRef<HTMLDivElement>(null)
+  const topRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const pin = pinRef.current!
     const zoom = zoomRef.current!
+    const cover = coverRef.current!
+    let split = ZOOM.split
     const reduce = prefersReducedMotion()
     const groups = (...ids: string[]) => ids.map((g) => zoom.querySelector<SVGGElement>(`#${g}`)!)
     const left = groups('num-left', 'lobe-left')
     const right = groups('num-right', 'lobe-right')
-    const [rings, flicks, title, numLeft, numRight] = groups('rings', 'flicks', 'title', 'num-left', 'num-right')
+    const [rings, flicks, title] = groups('rings', 'flicks', 'title')
     let progress = 0
 
     // will-change keeps the wrapper on the compositor, which then STRETCHES the bitmap it first drew: the badge,
@@ -65,18 +73,21 @@ export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: st
       requestAnimationFrame(() => requestAnimationFrame(() => (zoom.style.willChange = 'transform')))
     }
 
+    // writes only what has changed: past 0.45 the SVG must not be touched at all
+    const set = (el: Element, name: string, value: string) => {
+      if (el.getAttribute(name) !== value) el.setAttribute(name, value)
+    }
     // the artwork's state at pin progress p
     const pose = (p: number) => {
-      const x = ZOOM.split * ramp(p, ZOOM.splitAt)
-      for (const el of left) el.setAttribute('transform', `translate(${-x} 0)`)
-      for (const el of right) el.setAttribute('transform', `translate(${x} 0)`)
+      const x = split * ramp(p, ZOOM.splitAt)
+      for (const el of left) set(el, 'transform', `translate(${-x} 0)`)
+      for (const el of right) set(el, 'transform', `translate(${x} 0)`)
       const t = ramp(p, ZOOM.titleAt)
-      const out = 1 - ramp(p, ZOOM.fadeAt)
-      title.setAttribute('transform', `translate(500 500) scale(${ZOOM.titleFrom + (1 - ZOOM.titleFrom) * t}) translate(-500 -500)`)
-      title.setAttribute('opacity', String(t * out))
-      for (const el of [rings, numLeft, numRight]) el.setAttribute('opacity', String(out))
-      rings.setAttribute('transform', `rotate(${ZOOM.rings * p} 500 500)`)
-      flicks.setAttribute('transform', `rotate(${ZOOM.flicks * p} 500 500)`)
+      set(title, 'transform', `translate(500 500) scale(${ZOOM.titleFrom + (1 - ZOOM.titleFrom) * t}) translate(-500 -500)`)
+      set(title, 'opacity', String(t))
+      const turn = ramp(p, ZOOM.turnAt)
+      set(rings, 'transform', `rotate(${ZOOM.rings * turn} 500 500)`)
+      set(flicks, 'transform', `rotate(${ZOOM.flicks * turn} 500 500)`)
     }
 
     const draw = () => {
@@ -87,11 +98,16 @@ export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: st
       clearTimeout(settle)
       settle = window.setTimeout(() => at !== drawnAt && redraw(at), 140)
       pose(progress)
+      const covered = String(ramp(progress, ZOOM.coverAt))
+      if (cover.style.opacity !== covered) cover.style.opacity = covered
     }
 
     // the badge at its NATURAL (largest) size
     const size = () => {
       const vw = document.documentElement.clientWidth
+      const vh = window.innerHeight
+      const portrait = vh > vw
+      split = portrait ? ZOOM.portrait.split : ZOOM.split
       if (reduce) {
         const w = Math.min(ZOOM.still, vw * 0.9)
         zoom.style.setProperty('--w', `${w}px`)
@@ -101,7 +117,9 @@ export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: st
         flicks.removeAttribute('transform')
         return
       }
-      zoom.style.setProperty('--w', `${ZOOM.width * Math.max(vw, window.innerHeight) * ZOOM.max}px`)
+      const w = portrait ? Math.max(ZOOM.portrait.ofHeight * vh, ZOOM.portrait.ofWidth * vw) : ZOOM.width * vw
+      zoom.style.setProperty('--w', `${w * ZOOM.max}px`)
+      topRef.current!.style.top = `calc(50% - ${w / 2}px)`
       draw()
     }
     size()
@@ -144,7 +162,7 @@ export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: st
       <div className="mr-[calc(var(--gutter-r)*-1)]">
         <div ref={pinRef} data-zoom-pin className="relative z-[2] h-[100svh] overflow-clip">
           {/* the resting badge's top: what the wipe keeps under its front (lib/wipe.ts) */}
-          <div data-wipe-title aria-hidden className="absolute left-0 h-0 w-0" style={{ top: `calc(50% - ${(ZOOM.width / 2) * 100}vmax)` }} />
+          <div ref={topRef} data-wipe-title aria-hidden className="absolute left-0 top-1/2 h-0 w-0" />
           {/* a point at the screen's centre; the badge hangs around it, so it scales about its own centre */}
           <div ref={zoomRef} data-zoom aria-hidden className="absolute left-1/2 top-1/2 h-0 w-0 origin-top-left will-change-transform">
             <div
@@ -152,6 +170,7 @@ export default function ChapterZoom({ index, id }: { index: ChapterIndex; id: st
               dangerouslySetInnerHTML={{ __html: badge }}
             />
           </div>
+          <div ref={coverRef} data-zoom-cover aria-hidden className="absolute inset-0 bg-signal opacity-0 will-change-[opacity]" />
         </div>
       </div>
     </div>
