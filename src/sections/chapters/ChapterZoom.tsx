@@ -26,7 +26,7 @@ const ZOOM = {
   redraw: 1.5,
   /** SVG width at scale 1: a share of a landscape screen's width; on portrait, the larger of the two shares. */
   width: 0.115,
-  portrait: { ofHeight: 0.115, ofWidth: 0.4, split: 200 },
+  portrait: { ofHeight: 0.115, ofWidth: 0.33, split: 200 },
   /** How far each digit, with its lobe, travels on landscape: viewBox units. */
   split: 290,
   splitAt: [0.15, 0.45],
