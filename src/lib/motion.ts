@@ -73,31 +73,28 @@ export const ms = (s: number) => Math.round(s * 1000)
 /* ── Choreography constants (all derived from or sitting beside the tokens above) ── */
 
 export const PRELOADER = {
-  /** Fixed timeline length. */
-  total: DUR.grand,
-  /** Counter runs 000 → 100 over this window. */
-  count: DUR.grand - DUR.quick,
-  /** Veil lifts over the remaining window. */
-  lift: DUR.quick,
-  /** Hero reveal starts this far into the timeline, while the veil is still lifting. */
-  revealAt: DUR.grand - DUR.quick,
-  /** The intro timeline is finished and ENTER is settled by now, whatever the frame loop is doing. Never waits on an asset. */
-  cap: 1.5,
-  /**
-   * ENTER gate FAILSAFE, not a timing choice. Five inputs already lift the gate at once (ENTER,
-   * Space, Escape, a click, any scroll attempt); this timer exists only for the case where the
-   * ENTER control is unreachable (it failed to render, focus is lost, an assistive setup that
-   * sends none of those inputs).
-   * Basis, MEASURED: cold-load asset-ready time at 1440 (both webfonts + the head sprite, empty
-   * cache, production build, 5 runs each): fast connection median 557 ms (max 617); DevTools
-   * Fast 3G median 4124 ms (max 4134). Failsafe = Fast 3G worst × 1.5 margin, rounded up: 6.5 s,
-   * so even on a slow connection the gate's own text has rendered before it gives way.
-   * Deliberately unrelated to HybridHead's START_FALLBACK_MS (8 s, the head rig's own video
-   * fallback; HybridHead is not currently mounted): the two never share a value, so on a slow
-   * load one can never mask the other.
-   */
-  autoLift: 6.5,
+  /** The loading screen lifts by itself after this, so nobody is stuck: long enough to notice the handle and use
+   *  it. Held while the handle is dragged, restarted on release. Seconds. */
+  autoLift: 8,
   storageKey: 'saurav:intro-seen',
+} as const
+
+/**
+ * The loading screen's day/night split (components/Preloader.tsx). Fractions of the screen's height,
+ * measured from the top to the tear.
+ */
+export const LOADER = {
+  rest: 0.8,
+  min: 0.1,
+  max: 0.9,
+  /** Dragged above this line, the tear enters the site. */
+  enterAt: 0.35,
+  /** On arrival the tear dips this far once and returns, to show it moves. */
+  dip: 0.07,
+  /** One arrow-key press. */
+  step: 0.05,
+  /** The torn edge's ramp length, px: short, so the islands stay close to the edge. */
+  tearZ: 110,
 } as const
 
 export const TICKER = {
@@ -168,10 +165,21 @@ export const TEAR = {
     [1303, 157],
     [419, 811],
   ],
-  /** The hero's STATIC tear (it moves only by being dragged): its own region of the tile. */
+  /** The hero's STATIC tear (no scroll): its own region of the tile, away from every wipe's. Chosen by
+   *  search: no islands on the head at 1440 or 390, and the ridge reaching into his hair at both. */
   heroRegion: [950, 60],
-  /** The hero's ramp length, px: short, so the islands stay close to the edge. */
-  heroZ: 110,
+  /** The hero's ramp length, px: the mid-wipe look, a little shorter so the islands stay off the type. */
+  heroZ: 200,
+  /** The hero tear's sway: the BAND ELEMENT oscillates (a compositor transform; the filtered band is
+   *  never repainted), two sines with NON-HARMONIC periods (16 and 23 share no factor: the path takes
+   *  368 s to repeat). [x, y]: amplitude px, period s. Peak speed ~6.6 px/s across, ~5.5 down.
+   *  Off under reduced motion. Chapter wipes never sway: they stay scroll-driven.
+   *  Below md (768 px, Tailwind's default) the vertical reach is clamped (ampNarrow): at 390 the sway's
+   *  highest point only just crossed the top of the hair, so a phone drawing it a little lower could
+   *  lose the bite or, the other way, cut into the head. */
+  heroSway: { amp: [24, 14], period: [23, 16], ampNarrow: [24, 10], narrowBelow: 768 },
+  /** The hero phrases' torn reveal (BY DAY, BY NIGHT): a third region, clear of the hero band's and every wipe's. */
+  textRegion: [1427, 863],
   /** The chapter OPENERS' wipes (01-04, by chapter): the incoming tear carries the chapter's number and
    *  title (Layer `reveal`, lib/wipe.ts). One region per chapter, clear of the cycling wipe regions above
    *  (which would give 01 and 04 the same one) and of the hero's two. */
@@ -184,17 +192,15 @@ export const TEAR = {
 } as const
 
 /**
- * HERO (sections/HeroSection.tsx): day over night with a draggable tear between them. Fractions of
- * the hero's height, measured to the tear.
+ * HERO CHOREOGRAPHY (sections/HeroSection.tsx). The sentence is "by day … by night": BY DAY
+ * lands, a beat, then BY NIGHT. The reveal runs on EASE.state so a phrase lands at its end,
+ * and the beat is measured from there.
  */
 export const HERO = {
-  rest: 0.8,
-  min: 0.1,
-  max: 0.9,
-  /** After the entrance the tear dips this far once and returns, to show it moves. */
-  dip: 0.07,
-  /** One arrow-key press. */
-  step: 0.05,
+  /** The pause between BY DAY landing and BY NIGHT starting, seconds. */
+  beat: 0.35,
+  /** One phrase's torn reveal, seconds. */
+  reveal: DUR.grand,
 } as const
 
 export const SKEW = {

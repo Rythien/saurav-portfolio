@@ -14,10 +14,10 @@ import waterfront from './assets/ig/p08_2024-01-01.jpg'
 export const IG = {
   avatar, // 150x150 illustrated headphones avatar — small badge use only
   portrait, // polished portrait, dark jacket — hero
-  portraitBw, // the same, black and white: the hero's day layer
+  portraitBw, // the same, black and white: chapter 02's plate and the loading screen's day
   graduation, // Kaplan graduation — education milestone
   guitarNeonRoom, // strongest music shot
-  guitarNeonRoomBw, // the same, black and white: the hero's night layer
+  guitarNeonRoomBw, // the same, black and white: the loading screen's night
   guitarPurpleLeds,
   guitarHandsWood,
   guitarKitchen,
