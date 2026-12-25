@@ -14,8 +14,8 @@ import { applyChromeSurface } from '../lib/wipe'
  *
  * The MASTHEAD: his name (mono, letterspaced) · Instagram · LinkedIn · Menu. The chapter menu
  * (stage e) replaces the old Work/About/Services links. No Contact button while PROFILE.email is
- * empty: it fell back to LinkedIn, which is already here. Below sm only name · Menu fit; the
- * hero's night column carries the two links there.
+ * empty: it fell back to LinkedIn, which is already here. Below sm only name · Play · Menu fit; the
+ * two links are in the Contact section there.
  */
 export default function Header() {
   const [open, setOpen] = useState(false)
@@ -63,6 +63,11 @@ export default function Header() {
             </a>
             <span aria-hidden>·</span>
           </nav>
+
+          {/* the way into NIGHT, the game (App.tsx, /#night) */}
+          <a href="#night" data-expect="night" className="label py-2 text-ink underline-offset-4 hover:underline focus-visible:underline">
+            Play
+          </a>
 
           <button
             ref={btn}

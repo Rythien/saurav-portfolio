@@ -116,36 +116,35 @@ export function tearRuns(p: number, inset: number, vh: number, index: number, re
 }
 
 /**
- * A STATIC torn band (the hero): the same field, ramp builder and filter as the wipe, frozen at
- * ramp length Z on `region` of the tile. Painted flipped (scaleY(−1)) it tears DOWNWARD: the full
- * line is `full` px below the band's top. Returns null until the noise exists.
+ * A torn EDGE as a static alpha image (the hero's night layer masks itself with it): the same field
+ * and ramp as the wipe, frozen at ramp length Z on `region`, thresholded here instead of by an SVG
+ * filter. One tile wide (it repeats seamlessly across), BAND tall: clear at the top, torn, solid from
+ * the bottom of the ramp down. `ridge` is the y of the edge's median. Null until the noise exists.
  */
-export function staticBand(Z: number, region: readonly [number, number]) {
-  if (!state.url) return null
-  const origin = [mod(-region[0], TILE_W) - TILE_W, mod(-region[1], TILE_H) - TILE_H] as const
-  return {
-    image: `${rampFor(Z)}, url(${state.url})`,
-    position: `0 0, ${origin[0]}px ${origin[1]}px`,
-    origin,
-    full: 2 + TEAR.margin * Z,
+export function tornMask(Z: number, region: readonly [number, number]) {
+  const noise = state.noise
+  if (!noise) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = TILE_W
+  canvas.height = BAND
+  const g = canvas.getContext('2d')!
+  const img = g.createImageData(TILE_W, BAND)
+  const stops = rampStops(Z)
+  for (let row = 0, i = 0; row < BAND; row++) {
+    const at = row + 0.5
+    while (i < stops.length - 1 && stops[i + 1][0] < at) i++
+    const [x0, v0] = stops[i]
+    const [x1, v1] = stops[Math.min(i + 1, stops.length - 1)]
+    const ramp = 255 * (at <= x0 ? v0 : at >= x1 ? v1 : v0 + ((v1 - v0) * (at - x0)) / (x1 - x0))
+    const ty = mod(region[1] + row, TILE_H)
+    for (let x = 0; x < TILE_W; x++)
+      if (noise[ty * TILE_W + mod(region[0] + x, TILE_W)] + ramp >= 255) img.data[(row * TILE_W + x) * 4 + 3] = 255
   }
+  g.putImageData(img, 0, 0)
+  const full = BAND - 2 - TEAR.margin * Z
+  const ridge = full - Z * (1 - TEAR.margin) * (1 - Math.pow(0.5, 1 / TEAR.rampK))
+  return { url: canvas.toDataURL('image/png'), width: TILE_W, height: BAND, ridge }
 }
-
-/**
- * A torn CURTAIN for revealing type (the hero phrases): the same field and filter, the ramp
- * turned horizontal. In the curtain's own x it is clear up to the torn zone, then solid from
- * `full` onward, so it covers whatever lies past its front. Moving it +s along its x (mirror it
- * with scaleX(−1) to reveal right-to-left) uncovers the type; pass the same s to `curtainTile`
- * so the field stays put on the page while the front travels through it.
- */
-export function curtain(Z: number) {
-  if (!state.url) return null
-  return { image: `${rampFor(Z, 'to right')}, url(${state.url})`, full: BAND - 2 - TEAR.margin * Z }
-}
-
-/** The curtain's tile position after travelling s px, for a field anchored at (ax, ay) in the tile. */
-export const curtainTile = (ax: number, ay: number, s: number) =>
-  `0 0, ${(mod(ax - s, TILE_W) - TILE_W).toFixed(1)}px ${(mod(ay, TILE_H) - TILE_H).toFixed(1)}px`
 
 /**
  * `url(#…)` of the filter that paints the torn zone in the given surface colour (RGB channels, "r g b").

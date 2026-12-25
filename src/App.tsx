@@ -48,7 +48,7 @@ function Day() {
       <Header />
       <main className="relative">
         {/* CHAPTER 01 · GROUNDWORK: paper → red (statement only) → slate. docs/section-map.md */}
-        {/* the hero is two layers: paper (BY DAY) and night (BY NIGHT, entered by its own static tear) */}
+        {/* the hero: day over night, a draggable torn edge between them; it ends on night */}
         <HeroSection />
         <Layer as="div" surface="red" reveal={0}>
           <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." plate={PLATES.groundwork} />
@@ -74,7 +74,7 @@ function Day() {
           <ServicesSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text="Securing [networks]." plate={PLATES.byDay} />
+          <RedStatement text="Securing [networks]." />
         </Layer>
         {/* CHAPTER 03 · BY NIGHT: a photo collage, then the work (the pinned track). Closes on subRole's second clause */}
         <Layer as="div" surface="paper" reveal={2}>

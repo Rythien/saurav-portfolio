@@ -215,7 +215,7 @@ const NARROW = [
         )
         check(vp.name, `chip sides as placed (${SIDES.join(' ')})`, s.sides.join() === SIDES.join(), s.sides.join(' '))
       } else {
-        check(vp.name, 'plates still present', s.per.reduce((a, c) => a + c.plates, 0) === 2)
+        check(vp.name, 'plate still present', s.per.reduce((a, c) => a + c.plates, 0) === 1)
       }
       {
         const [lo, hi] = vp.width >= 1024 ? [0.15, 0.2] : [0.3, 0.4]

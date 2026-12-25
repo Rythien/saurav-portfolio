@@ -168,21 +168,10 @@ export const TEAR = {
     [1303, 157],
     [419, 811],
   ],
-  /** The hero's STATIC tear (no scroll): its own region of the tile, away from every wipe's. Chosen by
-   *  search: no islands on the head at 1440 or 390, and the ridge reaching into his hair at both. */
+  /** The hero's STATIC tear (it moves only by being dragged): its own region of the tile. */
   heroRegion: [950, 60],
-  /** The hero's ramp length, px: the mid-wipe look, a little shorter so the islands stay off the type. */
-  heroZ: 200,
-  /** The hero tear's sway: the BAND ELEMENT oscillates (a compositor transform; the filtered band is
-   *  never repainted), two sines with NON-HARMONIC periods (16 and 23 share no factor: the path takes
-   *  368 s to repeat). [x, y]: amplitude px, period s. Peak speed ~6.6 px/s across, ~5.5 down.
-   *  Off under reduced motion. Chapter wipes never sway: they stay scroll-driven.
-   *  Below md (768 px, Tailwind's default) the vertical reach is clamped (ampNarrow): at 390 the sway's
-   *  highest point only just crossed the top of the hair, so a phone drawing it a little lower could
-   *  lose the bite or, the other way, cut into the head. */
-  heroSway: { amp: [24, 14], period: [23, 16], ampNarrow: [24, 10], narrowBelow: 768 },
-  /** The hero phrases' torn reveal (BY DAY, BY NIGHT): a third region, clear of the hero band's and every wipe's. */
-  textRegion: [1427, 863],
+  /** The hero's ramp length, px: short, so the islands stay close to the edge. */
+  heroZ: 110,
   /** The chapter OPENERS' wipes (01-04, by chapter): the incoming tear carries the chapter's number and
    *  title (Layer `reveal`, lib/wipe.ts). One region per chapter, clear of the cycling wipe regions above
    *  (which would give 01 and 04 the same one) and of the hero's two. */
@@ -195,15 +184,17 @@ export const TEAR = {
 } as const
 
 /**
- * HERO CHOREOGRAPHY (sections/HeroSection.tsx). The sentence is "by day … by night": BY DAY
- * lands, a beat, then BY NIGHT. The reveal runs on EASE.state so a phrase lands at its end,
- * and the beat is measured from there.
+ * HERO (sections/HeroSection.tsx): day over night with a draggable tear between them. Fractions of
+ * the hero's height, measured to the tear.
  */
 export const HERO = {
-  /** The pause between BY DAY landing and BY NIGHT starting, seconds. */
-  beat: 0.35,
-  /** One phrase's torn reveal, seconds. */
-  reveal: DUR.grand,
+  rest: 0.8,
+  min: 0.1,
+  max: 0.9,
+  /** After the entrance the tear dips this far once and returns, to show it moves. */
+  dip: 0.07,
+  /** One arrow-key press. */
+  step: 0.05,
 } as const
 
 export const SKEW = {

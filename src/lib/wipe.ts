@@ -49,6 +49,9 @@ import { BAND, bandFrame, filterFor, noiseUrl, prepareTear, tearRuns } from './t
 type LayerRec = {
   el: HTMLElement
   body: HTMLElement
+  /** [data-layer-exit]: a second surface filling the layer's bottom from data-split px down (the hero's night).
+   *  It is what the next layer wipes over, and what the chrome adopts once it reaches the header */
+  exit: HTMLElement | null
   under: HTMLElement[]
   band: HTMLElement
   top: number
@@ -159,9 +162,10 @@ function measure() {
     }
     // the field under this layer is the previous layer's surface: its colour and its chrome copy
     // (two elements: the colour field below the band, the chrome copy above it)
+    const prevSurface = (prev?.exit ?? prev?.el)?.dataset.surface
     for (const u of l.under) {
-      if (prev?.el.dataset.surface) {
-        u.dataset.surface = prev.el.dataset.surface
+      if (prevSurface) {
+        u.dataset.surface = prevSurface
         u.hidden = false
       } else u.hidden = true
     }
@@ -169,7 +173,7 @@ function measure() {
     if (!reduce) {
       l.filter =
         l.reveal && prev
-          ? filterFor(getComputedStyle(prev.body).getPropertyValue('--paper'), true)
+          ? filterFor(getComputedStyle(prev.exit ?? prev.body).getPropertyValue('--paper'), true)
           : filterFor(getComputedStyle(l.body).getPropertyValue('--paper'))
       l.band.style.filter = l.reveal && !l.banded ? '' : l.filter
     }
@@ -192,7 +196,7 @@ function setCurrent(el: HTMLElement) {
   current = el
   chromeSurface = el.dataset.surface ?? ''
   document.querySelectorAll<HTMLElement>('[data-chrome-surface]').forEach(applyChromeSurface)
-  const hex = channelsToHex(getComputedStyle(el.querySelector('[data-layer-body]')!).getPropertyValue('--paper'))
+  const hex = channelsToHex(getComputedStyle(el.querySelector('[data-layer-body]') ?? el).getPropertyValue('--paper'))
   // the body's own colour (overscroll, any gap): one non-inherited property, restyles the body alone
   document.body.style.backgroundColor = hex
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hex)
@@ -205,7 +209,7 @@ function tick() {
   lastY = y
   lastVh = vh
   const head = headerBottom()
-  let cur: LayerRec | null = null
+  let cur: HTMLElement | null = null
   let wipes = 0 // wipes so far: a still layer is not one, so the tile regions stay with their wipes
   for (let i = 0; i < layers.length; i++) {
     const l = layers[i]
@@ -269,9 +273,9 @@ function tick() {
     // the surface under the header: the last layer whose colour front has reached it
     const front = top + inset
     // the chrome never adopts a statement-only surface (no labels on red): it keeps the last full one
-    if (front <= head + 1 && getComputedStyle(l.body).getPropertyValue('--statement-only').trim() !== '1') cur = l
+    if (front <= head + 1 && getComputedStyle(l.body).getPropertyValue('--statement-only').trim() !== '1') cur = l.exit && top + Number(l.exit.dataset.split) <= head + 1 ? l.exit : l.el
   }
-  setCurrent((cur ?? layers[0])?.el ?? document.documentElement)
+  setCurrent(cur ?? layers[0]?.el ?? document.documentElement)
 }
 
 /** Registers a layer element; returns an unregister. Called by <Layer>. */
@@ -283,6 +287,7 @@ export function registerLayer(el: HTMLElement) {
   const rec: LayerRec = {
     el,
     body,
+    exit: el.querySelector<HTMLElement>('[data-layer-exit]'),
     under,
     band,
     top: 0,

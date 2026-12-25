@@ -22,8 +22,6 @@ export const PHOTOS = {
   letterbox: { src: IG.guitarLetterbox, w: 360, h: 640, alt: '', crop: [67, 228, 206, 230] },
   /** p04: guitar, kitchen, face out of frame. */
   kitchen: { src: IG.guitarKitchen, w: 640, h: 360, alt: '' },
-  /** p02 in black and white (a copy of the file, the collage's look; no CSS filter): chapter 02's plate. */
-  portraitBw: { src: IG.portraitBw, w: 523, h: 640, alt: '' },
   /** p08: waterfront at night. */
   waterfront: { src: IG.waterfront, w: 512, h: 640, alt: '' },
 } satisfies Record<string, Photo>
@@ -35,8 +33,7 @@ export const PHOTOS = {
 export const PLATES = {
   /** 01 GROUNDWORK, "Same [mindset] on both sides." */
   groundwork: PHOTOS.waterfront,
-  /** 02 BY DAY, "Securing [networks]." */
-  byDay: PHOTOS.portraitBw,
+  // 02 BY DAY: none. p02 is the hero's day photo (sections/HeroSection.tsx).
   // 03 BY NIGHT: none. Its photos are the opener's collage (p05, p06, p07: assets/collage/).
   // 04 AFTER HOURS: none.
 } satisfies Record<string, Photo>
