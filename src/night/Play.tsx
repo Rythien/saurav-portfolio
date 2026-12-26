@@ -5,7 +5,7 @@ import { KEY_LABELS, KEYMAPS, LANES, LEAD_IN_BEATS, OUTRO, VIEW, type Judgement 
 import { Run, type HitEvent } from './engine'
 import { pixelFontReady } from './font'
 import { AMBER, CYAN, LIME, PINK } from './palette'
-import { FIELD, JUDGE_Y, LANE_COLORS, cssText, drawFrame, guitaristReady, laneCenterPct, laneWidthPct } from './render'
+import { FIELD, JUDGE_Y, LANE_COLORS, cssText, drawFrame, guitaristReady, laneCenterPct, laneWidthPct, stageReady } from './render'
 
 export type RunResult = {
   score: number
@@ -37,7 +37,7 @@ const JUDGE_COLOR: Record<Judgement, string> = { perfect: LIME, good: CYAN, ok: 
  * (220 logical px, centred) stay whole, only empty field is cut.
  */
 type Fit = { s: number; dpr: number; w: number; h: number; left: number; top: number; visL: number; visW: number }
-function fitStage(vw: number, vh: number, dpr: number): Fit {
+export function fitStage(vw: number, vh: number, dpr: number): Fit {
   const s = Math.max(1, Math.floor(Math.min((vw * dpr) / VIEW.w, (vh * dpr) / VIEW.h)))
   const w = (VIEW.w * s) / dpr
   const h = (VIEW.h * s) / dpr
@@ -141,8 +141,8 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
 
     ;(async () => {
       try {
-        // fully decoded before any countdown; the face and the guitarist sheet loaded before the first canvas draw
-        const [buffer] = await Promise.all([loadTrack(song, notes), pixelFontReady(), guitaristReady()])
+        // fully decoded before any countdown; the face, the stage and the guitarist sheet loaded before the first canvas draw
+        const [buffer] = await Promise.all([loadTrack(song, notes), pixelFontReady(), guitaristReady(), stageReady()])
         if (cancelled) return
         const c = audioContext()
         const beat = 60 / song.bpm
@@ -254,11 +254,11 @@ export default function Play({ song, notes, offset, keymap, onDone, onQuit }: Pr
 
       {/* HUD: DOM text in the pixel face, inside the VISIBLE part of the stage (it may be cropped) */}
       <div className="pointer-events-none absolute text-night-ink" style={{ left: fit.visL, top: fit.top, width: fit.visW, height: fit.h }}>
-        <div className="absolute left-4" style={{ top: hudTop }}>
+        <div className="absolute left-4 bg-night-bg px-2 py-1" style={{ top: hudTop }}>
           <div className="text-px-16 uppercase text-night-soft">Score</div>
           <div className="text-px-24 tabular-nums">{hud.score.toLocaleString()}</div>
         </div>
-        <div className="absolute right-4 text-right" style={{ top: hudTop }}>
+        <div className="absolute right-4 bg-night-bg px-2 py-1 text-right" style={{ top: hudTop }}>
           <div className="text-px-16 uppercase text-night-soft">Combo</div>
           <div className="text-px-24 tabular-nums">
             {hud.combo}

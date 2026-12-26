@@ -2,6 +2,7 @@ import type { ChartNote } from './chart'
 import { LANES, LOOKAHEAD, PERSPECTIVE_K, VIEW, type Judgement } from './constants'
 import { LANE, NIGHT, PIXEL_FONT } from './palette'
 import guitaristUrl from '../assets/night/guitarist.png'
+import stageUrl from '../assets/night/stage.png'
 
 /** Neon per lane, left → right (palette.ts). (Distinct shapes per lane arrive with the access pass.) */
 export const LANE_COLORS = LANE.map((l) => l.base)
@@ -120,6 +121,34 @@ function drawGuitarist(g: CanvasRenderingContext2D, f: number) {
   if (!sheet) return
   const { x, y, w, h, cols } = GUITARIST
   g.drawImage(sheet, (f % cols) * w, Math.floor(f / cols) * h, w, h, x, y, w, h)
+}
+
+/**
+ * THE STAGE: the 480×270 background (palette.ts BACKGROUND), blitted 1:1 first. Until it has loaded
+ * (or if it cannot) the frame is the flat stage black.
+ */
+let stageImage: CanvasImageSource | null = null
+let stageLoad: Promise<void> | null = null
+/** Loads the stage once. Never rejects. */
+export function stageReady(): Promise<void> {
+  stageLoad ??= (async () => {
+    const img = new Image()
+    img.src = stageUrl
+    try {
+      await img.decode()
+      stageImage ??= img
+    } catch {
+      /* offline: a flat black stage */
+    }
+  })()
+  return stageLoad
+}
+/** Swap the stage (the draw-order check paints it in a test colour). */
+export function setStageImage(src: CanvasImageSource | null) {
+  stageImage = src
+}
+export function drawStage(g: CanvasRenderingContext2D) {
+  if (stageImage) g.drawImage(stageImage, 0, 0)
 }
 
 // ── pixel sprites: every shape on the board is built once from palette colours, fully opaque or fully
@@ -305,7 +334,8 @@ function drawText(g: CanvasRenderingContext2D, str: string, px: number, cy: numb
  */
 export function drawFrame(g: CanvasRenderingContext2D, s: FrameState) {
   board ??= buildBoard()
-  g.drawImage(board.stage, 0, 0) // 1
+  g.drawImage(board.stage, 0, 0) // 1: black, then the stage art over it
+  drawStage(g)
   if (s.guitarist) drawGuitarist(g, s.guitarist === 'play' ? guitaristFrame(s.t) : 0) // 2
   g.drawImage(board.base, 0, 0) // 3
 
