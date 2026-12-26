@@ -419,8 +419,8 @@ export default function HeroSection() {
           />
         )}
 
-        <div className="page-pad relative z-[2] mx-auto mt-auto w-full max-w-page pb-8 pt-6 lg:pb-10">
-          <div className="relative">
+        <div data-night-copy className="page-pad relative z-[2] mx-auto mt-auto w-full max-w-page pb-8 pt-6 lg:pb-10 lg:pt-48 lg:[@media(max-height:860px)]:pb-2">
+          <div className="relative lg:flex lg:flex-col">
             <p
               aria-hidden
               data-phrase
@@ -432,9 +432,11 @@ export default function HeroSection() {
             </p>
             {/* the creative facts, his sentence, and the way into NIGHT: above BY NIGHT from lg, on
                 the same right edge as the day column; under it below */}
-            {/* short desktop screens: two columns, so the block stays below the torn edge */}
+            {/* From lg the block is IN FLOW above BY NIGHT, under a fixed gap (pt-48, the tear's deepest reach plus the
+                sway): on a window too short for both, the hero grows and scrolls; the text never climbs into the tear.
+                Short desktop screens also set it in two columns (scripts/check-tear-text.cjs) */}
             <Facts
-              className="mt-6 lg:absolute lg:bottom-full lg:right-0 lg:mb-8 lg:mt-0 lg:w-[26rem] lg:[@media(max-height:860px)]:mb-2 lg:[@media(max-height:860px)]:w-[34rem] xl:[@media(max-height:860px)]:w-[40rem]"
+              className="mt-6 lg:order-first lg:self-end lg:mb-8 lg:mt-0 lg:w-[26rem] lg:[@media(max-height:860px)]:mb-2 lg:[@media(max-height:860px)]:w-[34rem] xl:[@media(max-height:860px)]:w-[40rem]"
               inner="lg:[@media(max-height:860px)]:grid lg:[@media(max-height:860px)]:grid-cols-2 lg:[@media(max-height:860px)]:content-start lg:[@media(max-height:860px)]:gap-x-6"
             >
               <p>{PROFILE.creativeRole}</p>
