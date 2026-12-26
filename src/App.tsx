@@ -101,7 +101,7 @@ function Day() {
         reaches WIPE.startAt − WIPE.span (10%) of the viewport, and at the end of the page the top can
         rise no higher than innerHeight − its height. Shorter, the page would end mid-wipe.
       */}
-      <Layer as="div" surface="night" bodyClassName="flex min-h-[100lvh] flex-col">
+      <Layer as="div" surface="night" wordmark={false} bodyClassName="flex min-h-[100lvh] flex-col">
         <div className="flex w-full flex-1 items-center">
           <NightSet />
         </div>

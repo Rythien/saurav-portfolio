@@ -18,6 +18,9 @@ type LayerProps = HTMLAttributes<HTMLElement> & {
    *  content, type included, instead of a plain colour. The value picks the chapter's region of the
    *  noise tile (TEAR.openerRegions). */
   reveal?: ChapterIndex
+  /** false: this surface draws no vertical wordmark (NIGHT SET, where it would cross the guitar). The previous
+   *  surface's copy, ahead of the wipe front, keeps its own. */
+  wordmark?: boolean
   children: ReactNode
   style?: CSSProperties
 }
@@ -42,7 +45,7 @@ type LayerProps = HTMLAttributes<HTMLElement> & {
  * appears on its own background. clip-path also clips hit-testing, so nothing still under
  * the previous colour can be clicked.
  */
-export default function Layer({ surface, as: Tag = 'section', className, bodyClassName, still, reveal, children, ...rest }: LayerProps) {
+export default function Layer({ surface, as: Tag = 'section', className, bodyClassName, still, reveal, wordmark = true, children, ...rest }: LayerProps) {
   const ref = useRef<HTMLElement>(null)
   useLayoutEffect(() => registerLayer(ref.current!), [])
   const band = (
@@ -77,7 +80,7 @@ export default function Layer({ surface, as: Tag = 'section', className, bodyCla
       {/* --chrome-clip lets a layer hide its own chrome copy (the hero's night replaces it with a
           blended one). Unset: no clip, no stacking context, the chrome as before */}
       <div aria-hidden className="pointer-events-none absolute inset-0 [clip-path:var(--chrome-clip,none)]">
-        <LayerChrome />
+        <LayerChrome wordmark={wordmark} />
       </div>
       {/* tall enough that the riding title never runs past the layer's end: the front's travel (half a screen) and the title */}
       {reveal === undefined ? children : <div data-wipe-ride="" className="min-h-[calc(50lvh+12rem)]">{children}</div>}

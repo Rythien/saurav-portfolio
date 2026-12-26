@@ -2,6 +2,7 @@ import type { ChartNote } from './chart'
 import { LANES, LOOKAHEAD, PERSPECTIVE_K, VIEW, type Judgement } from './constants'
 import { LANE, NIGHT, PIXEL_FONT } from './palette'
 import guitaristUrl from '../assets/night/guitarist.png'
+import stageUrl from '../assets/night/stage.png'
 
 /** Neon per lane, left → right (palette.ts). (Distinct shapes per lane arrive with the access pass.) */
 export const LANE_COLORS = LANE.map((l) => l.base)
@@ -122,6 +123,34 @@ function drawGuitarist(g: CanvasRenderingContext2D, f: number) {
   g.drawImage(sheet, (f % cols) * w, Math.floor(f / cols) * h, w, h, x, y, w, h)
 }
 
+/**
+ * THE STAGE: the 480×270 background (palette.ts BACKGROUND), blitted 1:1 first. Until it has loaded
+ * (or if it cannot) the frame is the flat stage black.
+ */
+let stageImage: CanvasImageSource | null = null
+let stageLoad: Promise<void> | null = null
+/** Loads the stage once. Never rejects. */
+export function stageReady(): Promise<void> {
+  stageLoad ??= (async () => {
+    const img = new Image()
+    img.src = stageUrl
+    try {
+      await img.decode()
+      stageImage ??= img
+    } catch {
+      /* offline: a flat black stage */
+    }
+  })()
+  return stageLoad
+}
+/** Swap the stage (the draw-order check paints it in a test colour). */
+export function setStageImage(src: CanvasImageSource | null) {
+  stageImage = src
+}
+export function drawStage(g: CanvasRenderingContext2D) {
+  if (stageImage) g.drawImage(stageImage, 0, 0)
+}
+
 // ── pixel sprites: every shape on the board is built once from palette colours, fully opaque or fully
 // clear, and blitted 1:1 at whole-pixel positions. No path fill or arc is ever rasterised by the canvas,
 // so no edge is anti-aliased and nothing leaves the palette. Diagonals stair-step, as they should.
@@ -135,13 +164,19 @@ function bitmap(w: number, h: number, paint: Paint) {
   const m = c.getContext('2d')!
   const img = m.createImageData(w, h)
   const cache = new Map<string, number[]>()
+  const data = img.data
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const hex = paint(x, y)
       if (!hex) continue
       let v = cache.get(hex)
       if (!v) cache.set(hex, (v = rgbOf(hex)))
-      img.data.set([v[0], v[1], v[2], 255], (y * w + x) * 4)
+      // written channel by channel: an array per pixel made the board's first build a long task
+      const o = (y * w + x) * 4
+      data[o] = v[0]
+      data[o + 1] = v[1]
+      data[o + 2] = v[2]
+      data[o + 3] = 255
     }
   m.putImageData(img, 0, 0)
   return c
@@ -191,17 +226,25 @@ const RECEPTOR_TOP = FIELD.hitY - (GEM_STEPS[GEM_STEPS.length - 1][1] - 1) / 2
 const RECEPTOR_BOTTOM = FIELD.hitY + (GEM_STEPS[GEM_STEPS.length - 1][1] - 1) / 2
 const laneCx = (lane: number, s: number) => FIELD.cx + (lane - (LANES - 1) / 2) * LANE_W * s
 
-function buildBoard(): Board {
+/** Built in steps: each yield is a place warmBoard may let a frame through; drawFrame runs them all at once. */
+function* buildBoard(): Generator<void, Board> {
   const rows = new Map<number, number[]>()
   for (let y = FIELD.farY; y < VIEW.h; y++) rows.set(y, dividers(y))
-  // stage: the background, the whole frame (1)
-  const stage = bitmap(VIEW.w, VIEW.h, () => NIGHT.bg)
+  // stage: the background, the whole frame (1). One solid rectangle, not a per-pixel paint
+  const stage = document.createElement('canvas')
+  stage.width = VIEW.w
+  stage.height = VIEW.h
+  const sg = stage.getContext('2d')!
+  sg.fillStyle = NIGHT.bg
+  sg.fillRect(0, 0, VIEW.w, VIEW.h)
+  yield
   // base: the board polygon's lane surface (3), FULLY OPAQUE inside the rails and clear outside, so it
   // paints over the guitarist (2). The rails themselves are opaque in `lines`.
   const base = bitmap(VIEW.w, VIEW.h, (x, y) => {
     const d = rows.get(y)
     return d && x > d[0] && x < d[LANES] ? NIGHT.panel : null
   })
+  yield
   // lines: above a lane flash, under the gems: rails, far end, lane dividers (3)
   const lines = bitmap(VIEW.w, VIEW.h, (x, y) => {
     const d = rows.get(y)
@@ -210,6 +253,7 @@ function buildBoard(): Board {
     if (d.includes(x)) return NIGHT.bg
     return null
   })
+  yield
   // hits: over the gems: receptor rings and the hit line (5)
   const [rw, rh] = GEM_STEPS[GEM_STEPS.length - 1]
   const hits = bitmap(VIEW.w, VIEW.h, (x, y) => {
@@ -227,6 +271,7 @@ function buildBoard(): Board {
     if (y === FIELD.hitY && x > d[0] && x < d[LANES]) return NIGHT.ink
     return null
   })
+  yield
   // the press flash per lane: the lane's trapezoid from the far end to the receptors, two palette steps
   const flash = Array.from({ length: LANES }, (_, i) => {
     const top = FIELD.farY + 1
@@ -245,6 +290,23 @@ function buildBoard(): Board {
     }))
   })
   return { stage, base, lines, hits, flash }
+}
+function boardNow(): Board {
+  if (board) return board
+  const steps = buildBoard()
+  for (;;) {
+    const r = steps.next()
+    if (r.done) return (board = r.value)
+  }
+}
+/** The same build, one step per frame: for the landing preview, which is built while the page is scrolling. */
+export async function warmBoard(nextFrame: () => Promise<unknown>) {
+  const steps = buildBoard()
+  while (!board) {
+    await nextFrame()
+    const r = steps.next()
+    if (r.done) board ??= r.value
+  }
 }
 
 /**
@@ -304,8 +366,9 @@ function drawText(g: CanvasRenderingContext2D, str: string, px: number, cy: numb
  * 5 hit line and receptors, 6 HUD (canvas text here; DOM HUD above), 7 scanlines (DOM, Play.tsx).
  */
 export function drawFrame(g: CanvasRenderingContext2D, s: FrameState) {
-  board ??= buildBoard()
-  g.drawImage(board.stage, 0, 0) // 1
+  const board = boardNow()
+  g.drawImage(board.stage, 0, 0) // 1: black, then the stage art over it
+  drawStage(g)
   if (s.guitarist) drawGuitarist(g, s.guitarist === 'play' ? guitaristFrame(s.t) : 0) // 2
   g.drawImage(board.base, 0, 0) // 3
 

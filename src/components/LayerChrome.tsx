@@ -34,7 +34,7 @@ export function ChromePlayhead() {
  *
  * Decorative and duplicated per layer: aria-hidden, pointer-events none.
  */
-export default function LayerChrome({ playhead = true }: { playhead?: boolean }) {
+export default function LayerChrome({ playhead = true, wordmark = true }: { playhead?: boolean; wordmark?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const ch = useCurrentChapter()
 
@@ -59,9 +59,11 @@ export default function LayerChrome({ playhead = true }: { playhead?: boolean })
         </span>
       </div>
       {/* the alias, vertical, in its reserved right gutter */}
-      <p className="chapter-title wordmark-on-rail fixed right-rail top-[calc(var(--header-h)+1.5rem)] z-[1] hidden whitespace-nowrap text-wordmark text-ink [writing-mode:vertical-rl] xl:block">
-        {PROFILE.alias}
-      </p>
+      {wordmark && (
+        <p className="chapter-title wordmark-on-rail fixed right-rail top-[calc(var(--header-h)+1.5rem)] z-[1] hidden whitespace-nowrap text-wordmark text-ink [writing-mode:vertical-rl] xl:block">
+          {PROFILE.alias}
+        </p>
+      )}
     </div>
   )
 }

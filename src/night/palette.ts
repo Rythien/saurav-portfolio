@@ -43,6 +43,39 @@ export const AMBER = LANE[3].base //  11.48:1
 export const VIOLET = LANE[4].base // 5.84:1
 
 /**
+ * BACKGROUND: the stage's colours (src/assets/night/stage.png, an indexed 480×270 PNG; these are the
+ * entries of its palette in use). Drawn first, 1:1, never dimmed: under the guitarist and the board
+ * (render.ts), and alone behind the title and results screens (Backdrop.tsx). Never used by the game's
+ * own shapes or text; DOM text over it sits on a solid NIGHT.bg plate, so no ratio above depends on it.
+ */
+export const BACKGROUND = [
+  '#070A13',
+  '#0C0E17',
+  '#13121A',
+  '#131420',
+  '#1A1821',
+  '#1B1C2A',
+  '#212234',
+  '#231D25',
+  '#29202C',
+  '#2A293B',
+  '#2A304D',
+  '#32282F',
+  '#353E63',
+  '#3C2F35',
+  '#3E2946',
+  '#493A3B',
+  '#4C3964',
+  '#562C42',
+  '#5E5D90',
+  '#674D49',
+  '#938DC3',
+  '#AE746E',
+  '#C0C1E8',
+  '#F0B59D',
+] as const
+
+/**
  * CHARACTER: the guitarist sheet's colours (src/assets/night/guitarist.png, an indexed PNG whose
  * palette is exactly these 13 plus one fully transparent index). A block of its own, apart from the
  * game colours: never on lanes, notes or HUD. He is drawn under the board (render.ts), so none of

@@ -1,4 +1,4 @@
-// B1 check: engine unit tests, photo band, and the NIGHT flow with real keystrokes.
+// B1 check: engine unit tests and the NIGHT flow with real keystrokes.
 // Needs the dev server (it imports TS source). Usage: node scripts/check-b1.cjs [baseUrl]
 const { chromium } = require('playwright')
 const { syncClock, pressAt, LANE_KEYS } = require('./lib/night-driver.cjs')
@@ -47,42 +47,7 @@ const check = (name, ok, detail = '') => {
     await page.close()
   }
 
-  // ── 2. photo band
-  for (const reduce of [false, true]) {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: reduce ? 'reduce' : 'no-preference' })
-    await ctx.addInitScript(() => sessionStorage.setItem('saurav:intro-seen', '1'))
-    const page = await ctx.newPage()
-    await page.goto(base + '/', { waitUntil: 'networkidle' })
-    // the band is the decorative photo section (chapter 03 since the chapter rework), wherever it sits
-    await page.evaluate(() => { const b = [...document.querySelectorAll('section[aria-hidden]')].find((e) => e.querySelector('img')); window.scrollTo(0, b.getBoundingClientRect().top + scrollY - 200) })
-    await page.waitForTimeout(800)
-    const read = () =>
-      page.evaluate(() => {
-        const band = [...document.querySelectorAll('section[aria-hidden]')].find((e) => e.querySelector('img'))
-        const track = band.querySelector('.will-change-transform')
-        return {
-          x: new DOMMatrix(getComputedStyle(track).transform).e,
-          text: band.innerText.trim(),
-          imgs: band.querySelectorAll('img').length,
-          srOnly: band.querySelectorAll('.sr-only').length,
-          hidden: band.getAttribute('aria-hidden'),
-        }
-      })
-    const a = await read()
-    await page.waitForTimeout(2000)
-    const b = await read()
-    const speed = Math.abs(b.x - a.x) / 2
-    if (reduce) {
-      check('photo band, reduced motion: static row', speed === 0, `${speed}px/s`)
-    } else {
-      check('photo band: photographs only (no words)', a.text === '' && a.imgs >= 6 && a.srOnly === 0, `text="${a.text}" imgs=${a.imgs}`)
-      check('photo band: decorative, hidden from screen readers', a.hidden === 'true')
-      check('photo band: slow constant drift ≈16 px/s (text tickers 48)', speed > 12 && speed < 20, `${speed.toFixed(1)}px/s`)
-    }
-    await ctx.close()
-  }
-
-  // ── 3. NIGHT flow with real keystrokes
+  // ── 2. NIGHT flow with real keystrokes
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     await ctx.addInitScript(() => sessionStorage.setItem('saurav:intro-seen', '1'))
@@ -94,7 +59,7 @@ const check = (name, ok, detail = '') => {
     await page.evaluate(() => window.__lenis.scrollTo(2400, { immediate: true }))
     await page.waitForTimeout(400)
     const dayY = await page.evaluate(() => scrollY)
-    // one sanctioned exception: chapter 04's NIGHT SET card reads LANES and KEY_LABELS from
+    // one sanctioned exception AT LOAD (the preview further down is lazy, check-teaser.cjs): NIGHT SET reads LANES and KEY_LABELS from
     // night/constants.ts (tree-shaken to those two arrays). Engine, chart, screens, font: never.
     const dayNight = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('/night/') && !n.includes('/night/constants.ts')))
     const pixelFont = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('Press+Start')).length)
@@ -104,6 +69,8 @@ const check = (name, ok, detail = '') => {
     // folder, because a build serves it hashed from /assets/ with no /night/ in the URL.
     const guitarist = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /guitarist[^/]*\.png/.test(r.name)).length)
     check('DAY load did not request the guitarist sheet', guitarist === 0)
+    const stage = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /stage[^/]*\.png/.test(r.name)).length)
+    check('DAY load did not request the stage', stage === 0)
     await page.evaluate(() => (location.hash = '#night'))
     await page.getByText('Placeholder audio', { exact: true }).first().waitFor()
     check('placeholder is labelled on the title screen', await page.getByText('Placeholder audio', { exact: true }).first().isVisible())

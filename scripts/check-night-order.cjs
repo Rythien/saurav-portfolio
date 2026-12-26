@@ -8,6 +8,8 @@
 //   3. REAL SHEET: every pixel is NIGHT / LANE / CHARACTER, CHARACTER never inside the board polygon.
 //   4. ANIMATION from t: frame = floor(t·10) % 30, t = 3 s wraps to 0, the count-in (t < 0) loops,
 //      'hold' is frame 0 at any t, no guitarist field draws nothing.
+//   5. STAGE: drawn first. In a test colour it survives nowhere inside the board polygon; the real art is
+//      BACKGROUND colours only, and the guitarist paints over it.
 const { chromium } = require('playwright')
 const BASE = process.argv[2] || 'http://localhost:5173/'
 ;(async () => {
@@ -82,7 +84,26 @@ const BASE = process.argv[2] || 'http://localhost:5173/'
       const hold = [1.27, 2.33].map((t) => scan(frameState(t, 'hold')).sig)
       const loop = [0.73, 3.73].map((t) => scan(frameState(t, 'play')).sig)
       const frames = [0, 0.05, 0.1, 2.95, 3.0, 3.05, -0.05, -0.1, -3.0].map((t) => [t, R.guitaristFrame(t)])
-      return { test, none, realFrames, hold, loop, frames }
+      // 5: the stage, under everything
+      const flat = document.createElement('canvas')
+      flat.width = VIEW.w
+      flat.height = VIEW.h
+      const bg = flat.getContext('2d')
+      bg.fillStyle = TEST
+      bg.fillRect(0, 0, VIEW.w, VIEW.h)
+      R.setGuitaristSheet(null)
+      R.setStageImage(flat)
+      const under = scan(frameState(0.05, undefined))
+      R.setGuitaristSheet(img)
+      const behind = scan(frameState(0.05, 'play'))
+      const art = new Image()
+      art.src = '/src/assets/night/stage.png'
+      await art.decode()
+      R.setStageImage(art)
+      R.setGuitaristSheet(null)
+      for (const c of P.BACKGROUND) game.add(c.toUpperCase())
+      const real = scan(frameState(0.05, undefined))
+      return { test, none, realFrames, hold, loop, frames, under, behind, real }
     })
 
     const sum = (a, k) => a.reduce((s, o) => s + o[k], 0)
@@ -98,6 +119,10 @@ const BASE = process.argv[2] || 'http://localhost:5173/'
     check("'hold' is frame 0 at any t", r.hold.every((h) => h === r.realFrames[0].sig))
     check('3 s loop: t and t + 3 draw the same frame', r.loop[0] === r.loop[1] && r.loop[0] === r.realFrames[7].sig)
     check('30 distinct frames (cells differ)', new Set(r.realFrames.map((o) => o.sig)).size === 30, `${new Set(r.realFrames.map((o) => o.sig)).size}`)
+    check('stage: nowhere inside the board polygon', r.under.testIn === 0, `${r.under.testIn} px`)
+    check('stage: fills the frame outside the board', r.under.testOut > 50000, `${r.under.testOut} px`)
+    check('stage: the guitarist paints over it', r.behind.testOut < r.under.testOut - 1000 && r.behind.charOut > 1000)
+    check('real stage: every pixel a game or BACKGROUND colour, fully opaque', r.real.offPalette.length === 0 && r.real.notOpaque === 0, r.real.offPalette.join(' '))
   } finally {
     await b.close()
   }
