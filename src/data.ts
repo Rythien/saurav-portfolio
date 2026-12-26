@@ -3,8 +3,6 @@ import gth1 from './assets/projects/gth-1.png'
 import gth2 from './assets/projects/gth-2.png'
 import gth3 from './assets/projects/gth-3.png'
 
-const u = (id: string, w = 1600) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`
-
 /** Hero card: polished IG portrait. */
 export const HERO_IMAGE = IG.portrait
 
@@ -25,15 +23,11 @@ export type Project = {
   /** Live link, or null to show a disabled "Link coming soon" button. */
   liveUrl: string | null
   liveLabel?: string
-  images: [string, string, string]
+  /** Real screenshots or photos only. Omitted: the card is text-only. */
+  images?: [string, string, string]
   /** Placeholder cards render a subtle "details coming soon" badge. */
   placeholder?: boolean
 }
-
-/** Stock cafe imagery for card grids (live-site screenshots can replace these later). */
-const CAFE_A: Project['images'] = [u('1554118811-1e0d58224f24'), u('1495474472287-4d71bcdd2085', 900), u('1509042239860-f550ce710b93', 900)]
-const CAFE_C: Project['images'] = [u('1521017432531-fbd92d768814'), u('1559925393-8be0ec4767c8', 900), u('1495474472287-4d71bcdd2085', 900)]
-const CAFE_D: Project['images'] = [u('1453614512568-c4024d13c247'), u('1509042239860-f550ce710b93', 900), u('1442512595331-e89e73853f31', 900)]
 
 const cafeDesc = (where: string) =>
   `Hospitality website build for ${where}: menu, brand look-and-feel and location details, designed to be fast and mobile-first so guests can find the venue and see what’s on in seconds.`
@@ -49,7 +43,6 @@ export const PROJECTS: Project[] = [
     tags: ['Cafe Website', 'Menu', 'Branding', 'Location'],
     liveUrl: 'https://clayhousestanmore.com/',
     liveLabel: 'Visit Site',
-    images: CAFE_A,
   },
   {
     number: '02',
@@ -74,7 +67,6 @@ export const PROJECTS: Project[] = [
     tags: ['Hospitality Website', 'Menu', 'Location'],
     liveUrl: 'https://tomandgerrys.com.au/',
     liveLabel: 'Visit Site',
-    images: CAFE_C,
   },
   {
     number: '04',
@@ -86,7 +78,6 @@ export const PROJECTS: Project[] = [
     tags: ['Cafe Website', 'Menu', 'Branding', 'Location'],
     liveUrl: 'https://wildflourredfern.com/',
     liveLabel: 'Visit Site',
-    images: CAFE_D,
   },
   {
     number: '05',
@@ -99,7 +90,6 @@ export const PROJECTS: Project[] = [
     tags: ['Network Security', 'Digital Forensics', 'Azure', 'VMware'],
     liveUrl: 'https://www.linkedin.com/in/saurav-shrestha-b6a963217',
     liveLabel: 'View LinkedIn',
-    images: [u('1558494949-ef010cbdcc31'), u('1550751827-4bd374c3f58b', 900), u('1563986768609-322da13575f3', 900)],
   },
   {
     number: '06',

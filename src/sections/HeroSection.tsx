@@ -47,13 +47,30 @@ const NIGHT_PRACTICE = PROFILE.skills.filter((k) => k === 'Cafe Websites' || k =
  * A mono fact column behind a hairline: beside its phrase from lg, under it below (the hairline
  * turns from vertical to horizontal). Mono label size only: each region keeps two sizes.
  */
-function Facts({ children, className }: { children: ReactNode; className?: string }) {
+function Facts({ children, className, inner }: { children: ReactNode; className?: string; inner?: string }) {
   return (
     <div data-rise className={`flex flex-col gap-4 lg:flex-row lg:gap-6 ${className ?? ''}`}>
       <span aria-hidden className="h-px w-full shrink-0 bg-rule lg:h-auto lg:w-px lg:self-stretch" />
-      <div className="label flex min-w-0 flex-col gap-2 text-ink">{children}</div>
+      <div className={`label flex min-w-0 flex-col gap-2 text-ink ${inner ?? ''}`}>{children}</div>
     </div>
   )
+}
+
+/**
+ * BY NIGHT never reaches the head (lg+, where they sit side by side). It does not at its own size in Archivo;
+ * in a fallback face (web font late or blocked) it is far wider, so it is scaled down to the room there is.
+ */
+function clearHead(phrase: HTMLElement, stage: HTMLElement) {
+  phrase.style.fontSize = ''
+  if (!window.matchMedia('(min-width: 1024px)').matches) return
+  const range = document.createRange()
+  range.selectNodeContents(phrase.querySelector('[data-line]')!)
+  const boxes = [...range.getClientRects()].filter((r) => r.width)
+  const left = Math.min(...boxes.map((r) => r.left))
+  const right = Math.max(...boxes.map((r) => r.right))
+  const head = stage.getBoundingClientRect()
+  const room = right - (head.left + head.width * 0.9) // the frame's outer tenth is empty dark
+  if (right - left > room) phrase.style.fontSize = `${(parseFloat(getComputedStyle(phrase).fontSize) * room) / (right - left)}px`
 }
 
 type Band = NonNullable<ReturnType<typeof staticBand>> & { filter: string; paper: string }
@@ -230,6 +247,19 @@ export default function HeroSection() {
     }
   }, [])
 
+  useLayoutEffect(() => {
+    const phrase = root.current!.querySelectorAll<HTMLElement>('[data-phrase]')[1]
+    const fit = () => clearHead(phrase, night.current!)
+    const ro = new ResizeObserver(fit)
+    ro.observe(root.current!)
+    document.fonts.ready.then(fit)
+    document.fonts.addEventListener('loadingdone', fit)
+    return () => {
+      ro.disconnect()
+      document.fonts.removeEventListener('loadingdone', fit)
+    }
+  }, [])
+
   // the static tear: the wipe's noise (rendered once, in a worker), in this surface's paper.
   // Built regardless of reduced motion: it never moves.
   useEffect(() => {
@@ -389,8 +419,8 @@ export default function HeroSection() {
           />
         )}
 
-        <div className="page-pad relative z-[2] mx-auto mt-auto w-full max-w-page pb-8 pt-6 lg:pb-10">
-          <div className="relative">
+        <div data-night-copy className="page-pad relative z-[2] mx-auto mt-auto w-full max-w-page pb-8 pt-6 lg:pb-10 lg:pt-48 lg:[@media(max-height:860px)]:pb-2">
+          <div className="relative lg:flex lg:flex-col">
             <p
               aria-hidden
               data-phrase
@@ -402,10 +432,16 @@ export default function HeroSection() {
             </p>
             {/* the creative facts, his sentence, and the way into NIGHT: above BY NIGHT from lg, on
                 the same right edge as the day column; under it below */}
-            <Facts className="mt-6 lg:absolute lg:bottom-full lg:right-0 lg:mb-8 lg:mt-0 lg:w-[26rem]">
+            {/* From lg the block is IN FLOW above BY NIGHT, under a fixed gap (pt-48, the tear's deepest reach plus the
+                sway): on a window too short for both, the hero grows and scrolls; the text never climbs into the tear.
+                Short desktop screens also set it in two columns (scripts/check-tear-text.cjs) */}
+            <Facts
+              className="mt-6 lg:order-first lg:self-end lg:mb-8 lg:mt-0 lg:w-[26rem] lg:[@media(max-height:860px)]:mb-2 lg:[@media(max-height:860px)]:w-[34rem] xl:[@media(max-height:860px)]:w-[40rem]"
+              inner="lg:[@media(max-height:860px)]:grid lg:[@media(max-height:860px)]:grid-cols-2 lg:[@media(max-height:860px)]:content-start lg:[@media(max-height:860px)]:gap-x-6"
+            >
               <p>{PROFILE.creativeRole}</p>
               <p>{NIGHT_PRACTICE}</p>
-              <p className="mt-2 normal-case text-ink-2">{PROFILE.heroSupport}</p>
+              <p className="mt-2 normal-case text-ink-2 lg:[@media(max-height:860px)]:col-start-2 lg:[@media(max-height:860px)]:row-span-3 lg:[@media(max-height:860px)]:row-start-1 lg:[@media(max-height:860px)]:mt-0">{PROFILE.heroSupport}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
                 {/* the hero's one signal red. Night paper on signal: 4.74:1 */}
                 <PressLink

@@ -13,7 +13,11 @@ function ProjectCard({ project, total }: { project: Project; total: number }) {
     <article
       data-card
       aria-label={title}
-      className="grid h-full w-[var(--card-w)] shrink-0 grid-rows-[minmax(0,38fr)_minmax(0,62fr)] gap-5 border border-rule bg-panel p-4 will-change-transform md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:grid-rows-1 md:gap-8 md:p-7"
+      className={`grid h-full w-[var(--card-w)] shrink-0 gap-5 border border-rule bg-panel p-4 will-change-transform md:gap-8 md:p-7 ${
+        project.images
+          ? 'grid-rows-[minmax(0,38fr)_minmax(0,62fr)] md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] md:grid-rows-1'
+          : 'grid-rows-1'
+      }`}
     >
       {/* text: its own cell */}
       <div className="order-2 flex min-h-0 min-w-0 flex-col md:order-1">
@@ -27,8 +31,8 @@ function ProjectCard({ project, total }: { project: Project; total: number }) {
         <h3 className="statement mt-3 text-display-m leading-[0.98] text-ink md:mt-6" {...inkL(title)}>
           {title}
         </h3>
-        <p className="mt-3 text-body text-ink-2 md:mt-5">{project.description}</p>
-        <ul className="mt-5 hidden flex-wrap gap-2 md:flex">
+        <p className={`mt-3 text-body text-ink-2 md:mt-5 ${project.images ? '' : 'max-w-[60ch]'}`}>{project.description}</p>
+        <ul className={`mt-5 flex-wrap gap-2 ${project.images ? 'hidden md:flex' : 'flex'}`}>
           {project.tags.map((t) => (
             <li key={t} className="label rounded-full border border-ink/20 px-3 py-1 text-ink">
               {t}
@@ -40,17 +44,19 @@ function ProjectCard({ project, total }: { project: Project; total: number }) {
         </div>
       </div>
 
-      {/* media: its own cell, never under text */}
-      <div className="order-1 grid min-h-0 grid-cols-[1.4fr_1fr] grid-rows-2 gap-2 md:order-2 md:gap-3">
-        <img
-          src={project.images[0]}
-          alt={`${title}: main view`}
-          loading="lazy"
-          className="row-span-2 h-full w-full object-cover"
-        />
-        <img src={project.images[1]} alt={`${title}: detail`} loading="lazy" className="h-full w-full object-cover" />
-        <img src={project.images[2]} alt={`${title}: detail`} loading="lazy" className="h-full w-full object-cover" />
-      </div>
+      {/* media: its own cell, never under text. No real images: no cell at all */}
+      {project.images && (
+        <div className="order-1 grid min-h-0 grid-cols-[1.4fr_1fr] grid-rows-2 gap-2 md:order-2 md:gap-3">
+          <img
+            src={project.images[0]}
+            alt={`${title}: main view`}
+            loading="lazy"
+            className="row-span-2 h-full w-full object-cover"
+          />
+          <img src={project.images[1]} alt={`${title}: detail`} loading="lazy" className="h-full w-full object-cover" />
+          <img src={project.images[2]} alt={`${title}: detail`} loading="lazy" className="h-full w-full object-cover" />
+        </div>
+      )}
     </article>
   )
 }

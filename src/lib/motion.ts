@@ -73,31 +73,28 @@ export const ms = (s: number) => Math.round(s * 1000)
 /* ── Choreography constants (all derived from or sitting beside the tokens above) ── */
 
 export const PRELOADER = {
-  /** Fixed timeline length. */
-  total: DUR.grand,
-  /** Counter runs 000 → 100 over this window. */
-  count: DUR.grand - DUR.quick,
-  /** Veil lifts over the remaining window. */
-  lift: DUR.quick,
-  /** Hero reveal starts this far into the timeline, while the veil is still lifting. */
-  revealAt: DUR.grand - DUR.quick,
-  /** The intro timeline is finished and ENTER is settled by now, whatever the frame loop is doing. Never waits on an asset. */
-  cap: 1.5,
-  /**
-   * ENTER gate FAILSAFE, not a timing choice. Five inputs already lift the gate at once (ENTER,
-   * Space, Escape, a click, any scroll attempt); this timer exists only for the case where the
-   * ENTER control is unreachable (it failed to render, focus is lost, an assistive setup that
-   * sends none of those inputs).
-   * Basis, MEASURED: cold-load asset-ready time at 1440 (both webfonts + the head sprite, empty
-   * cache, production build, 5 runs each): fast connection median 557 ms (max 617); DevTools
-   * Fast 3G median 4124 ms (max 4134). Failsafe = Fast 3G worst × 1.5 margin, rounded up: 6.5 s,
-   * so even on a slow connection the gate's own text has rendered before it gives way.
-   * Deliberately unrelated to HybridHead's START_FALLBACK_MS (8 s, the head rig's own video
-   * fallback; HybridHead is not currently mounted): the two never share a value, so on a slow
-   * load one can never mask the other.
-   */
-  autoLift: 6.5,
+  /** The loading screen lifts by itself after this, so nobody is stuck: long enough to notice the handle and use
+   *  it. Held while the handle is dragged, restarted on release. Seconds. */
+  autoLift: 8,
   storageKey: 'saurav:intro-seen',
+} as const
+
+/**
+ * The loading screen's day/night split (components/Preloader.tsx). Fractions of the screen's height,
+ * measured from the top to the tear.
+ */
+export const LOADER = {
+  rest: 0.8,
+  min: 0.1,
+  max: 0.9,
+  /** Dragged above this line, the tear enters the site. */
+  enterAt: 0.35,
+  /** On arrival the tear dips this far once and returns, to show it moves. */
+  dip: 0.07,
+  /** One arrow-key press. */
+  step: 0.05,
+  /** The torn edge's ramp length, px: short, so the islands stay close to the edge. */
+  tearZ: 110,
 } as const
 
 export const TICKER = {
