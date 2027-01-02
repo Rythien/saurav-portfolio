@@ -224,33 +224,30 @@ export const SCROLL_FX = {
 } as const
 
 /**
- * THE PHOTO SYSTEM: two behaviours, deliberately separate (components/Plate.tsx, components/Chip.tsx).
- * Rates are the fraction of scroll speed an element moves at: 1 = with the page. Both are driven by
- * one pass over an array in the GSAP ticker that drives Lenis (lib/parallax.ts), transforms only.
- * Translation only: nothing scales (the plate's 0.85 → 1 entry scale was removed on 2026-12-11: the
- * reference plate keeps one width through its whole entry, and the scale made the motion fussy).
- * Reduced motion: rate 1, a fade on arrival instead.
+ * THE ALIGNED SCREENS (components/Screen.tsx): an entrance that plays once by time, headline → photo → details, all
+ * done within 2.2 s; then only the picture's drift inside its frame. Times in seconds from the trigger.
  */
-export const PHOTO = {
-  plate: {
-    /** Slightly slower than the page, so the statement's display type overtakes it. */
-    rate: 0.9,
-    /** Width as a fraction of the viewport, measured from the reference (887 px, constant, through its entry). */
-    width: 0.46,
-    /** Below 1024, stacked above or below its statement: big enough to stay a plate, not a chip. */
-    widthStacked: 0.8,
-  },
-  chip: {
-    /** Visibly slower than everything else: the lag IS the effect. Near 1 it reads as plain scrolling. */
-    rate: 0.75,
-    /** Width as a fraction of the viewport, measured from the reference (2026-12-13): most of its photos are
-     *  framed thumbnails at 15-20% of the viewport. The DOMINANT photo class; the plate is the exception. */
-    width: [0.15, 0.2],
-    /** Below 1024 a chip is this many times its vw fraction (30-40vw): at 390, 15vw is a 58 px stamp. */
-    stackedScale: 2,
-  },
-  /** Reduced motion: the fade on arrival, seconds. */
-  fade: 0.6,
+export const SCREEN = {
+  /** 35% of the screen uncovered: by the wipe (top at 0.34 of the viewport), or scrolling in plainly. */
+  start: 'top 35%',
+  startPlain: 'top 65%',
+  at: { photo: 0.35, details: 1.05 },
+  line: { duration: DUR.standard, stagger: STAGGER.standard, ease: EASE.enter.gsap },
+  photo: { duration: DUR.grand, ease: EASE.enter.gsap },
+  /** What the photo settles from. */
+  scale: { tear: 1.12, settle: 1.08 },
+  fade: DUR.quick,
+  /** Education's photo: px below, and degrees turned. */
+  rise: 90,
+  tilt: 4,
+  /** The torn cover: the edge's ramp length, px. Its ease is the settle's too, or the photo has settled before it shows. */
+  tear: { z: 150, ease: EASE.state.gsap },
+  /** Education's rows: the divider, then (lag) its degree from `rise` px below. Last one ends at 2.1. */
+  detail: { duration: DUR.quick, stagger: 0.3, lag: 0.3, rise: 24, ease: EASE.enter.gsap },
+  /** About's brush loop, and the count beside it. */
+  loop: { duration: DUR.standard, stagger: STAGGER.standard, ease: EASE.state.gsap },
+  /** The picture's travel inside the frame, ± percent of its own height (it overhangs by 4% of the frame each way). */
+  drift: 3,
 } as const
 
 /**

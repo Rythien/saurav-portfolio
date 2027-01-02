@@ -22,6 +22,8 @@ The rotation (paper → red → slate, then night for chapter 04) is in `docs/ro
 | 04 | | Statement | **red** | "Have you ever heard the silence spill its darkest secret? Stick around and [find out]." (the whole heroTagline: the question, then the invitation, above PLAY) | **no** |
 | 04 | | Finale | night | NIGHT SET: a title card from the game's own facts (LANES, KEY_LABELS, one placeholder track, calibration first), PLAY in signal; the footer. At least 100lvh, so its wipe completes before the page ends | yes |
 
+Four of these are **aligned screens** (`src/components/Screen.tsx`, one grid, one photo size, headline and photo on one screen): 01's chapter title (p08), Education (p01), Role/About (p06) and "Securing [networks]." (p02). `scripts/check-screens.cjs` measures them. The side wordmark is hidden while they show.
+
 ## Decision: no darker red
 
 Chapter 03's projects and cafe-website cards carry real prose, so they go on **slate** (the surface that also carries the most prose site-wide), never on red. With every red section a statement, no body text ever sits on red, so the darker body-capable red (relative luminance ≤ 0.154) is **not built**. If a future section needs prose on red, it moves to slate. Otherwise the darker red gets built then, and the check fails until it is.

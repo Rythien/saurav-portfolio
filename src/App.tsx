@@ -11,32 +11,17 @@ import Education from './sections/chapter01/Education'
 import ChapterHead from './sections/chapters/ChapterHead'
 import ChapterZoom from './sections/chapters/ChapterZoom'
 import NightCollage from './sections/chapters/NightCollage'
+import SecuringNetworks from './sections/chapters/SecuringNetworks'
 import RedStatement from './sections/chapters/RedStatement'
 import NightSet from './sections/chapters/NightSet'
 import Layer from './components/Layer'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
-import { ChipRow, type ChipSpec } from './components/Chip'
-import { PHOTOS, PLATES } from './photos'
 import { scrollState } from './lib/scroll'
 import { useVelocitySkew } from './lib/useVelocitySkew'
 
 // NIGHT is its own chunk: the DAY bundle does not carry the game.
 const Night = lazy(() => import('./night/Night'))
-
-/**
- * CHIPS (components/Chip.tsx): framed thumbnails, 15-20vw, in rows of their own between blocks (they take
- * layout space, so they never cover text). size is the vw fraction, x the left edge across the column's
- * free width, y the stagger as a fraction of the row's largest chip. Chapter 03 has none: its opener is a
- * collage of three of his photos (sections/chapters/NightCollage.tsx), which therefore appear nowhere else
- * as chips or plates. The content figure (Education) is mounted at chip size too.
- */
-const CHIPS: Record<string, ChipSpec[]> = {
-  /** 01 GROUNDWORK, after the degrees, on black: paper mounts. */
-  groundwork: [{ photo: PHOTOS.letterbox, size: 0.15, x: 0.78, y: 0 }],
-  /** 02 BY DAY, between the chapter title and About, on paper: ink mount. */
-  byDay: [{ photo: PHOTOS.kitchen, size: 0.2, x: 0.7, y: 0 }],
-}
 
 const isNight = () => location.hash === '#night'
 
@@ -51,11 +36,10 @@ function Day() {
         {/* the hero is two layers: paper (BY DAY) and night (BY NIGHT, entered by its own static tear) */}
         <HeroSection />
         <Layer as="div" surface="red" reveal={0}>
-          <ChapterTitle id="groundwork" index={0} statement="Same [mindset] on both sides." plate={PLATES.groundwork} />
+          <ChapterTitle />
         </Layer>
         <Layer as="div" surface="slate">
           <Education />
-          <ChipRow chips={CHIPS.groundwork} />
         </Layer>
         {/*
           Chapters 02-04: PAPER IS THE REST STATE, punctuated by TWO colours. Each chapter opens on
@@ -67,14 +51,13 @@ function Day() {
             the toolkit. Closes on subRole's first clause */}
         <Layer as="div" surface="paper" reveal={1}>
           <ChapterZoom index={1} id="by-day" />
-          <ChipRow chips={CHIPS.byDay} />
           <AboutSection />
         </Layer>
         <Layer as="div" surface="slate">
           <ServicesSection />
         </Layer>
         <Layer as="div" surface="red">
-          <RedStatement text="Securing [networks]." plate={PLATES.byDay} />
+          <SecuringNetworks />
         </Layer>
         {/* CHAPTER 03 · BY NIGHT: a photo collage, then the work (the pinned track). Closes on subRole's second clause */}
         <Layer as="div" surface="paper" reveal={2}>

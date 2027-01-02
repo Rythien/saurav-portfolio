@@ -61,20 +61,48 @@
 
 @layer components {
   /*
-   * THE MOUNT (chips and the mounted figures, components/Chip.tsx): a 3 px border in a colour that
-   * contrasts the surface, a visible gap, then the photo. Ink on paper; paper on black (slate and night,
-   * whose ink IS paper); paper on red, whose ink is near-black, so red reads its paper-coloured accent
-   * token. Signal: at most one mount on the page (.mount-signal), currently none.
+   * ALIGNED SCREENS (components/Screen.tsx). One grid for the four: in a 1440 frame, text x 80-760, photo x 840-1360
+   * and 520 x 624; proportional below 1440, and shorter when the window is. Below 1024: photo first, 50svh, text under it.
+   * The layer body's right gutter is for the wordmark, hidden here: the screen takes it back.
    */
-  .mount {
-    border: 3px solid rgb(var(--ink));
-    padding: 5px;
+  .screen {
+    margin-right: calc(var(--gutter-r) * -1);
+    scroll-margin-top: 0 !important;
   }
-  [data-layer][data-surface='red'] .mount {
-    border-color: rgb(var(--signal));
+  .screen-frame {
+    container-type: inline-size;
+    max-width: 1440px;
+    margin-inline: auto;
   }
-  .mount-signal {
-    border-color: #e5370c;
+  .screen-grid {
+    @apply page-pad flex flex-col gap-6 pb-16 pt-[calc(var(--header-h)+1rem)];
+  }
+  .screen-photo {
+    height: 50svh;
+  }
+  .screen-text {
+    @apply flex min-w-0 flex-col gap-6;
+  }
+  @media (min-width: 1024px) {
+    .screen-grid {
+      display: grid;
+      grid-template-columns: 47.2222cqw 36.1111cqw;
+      column-gap: 5.5556cqw;
+      align-content: center;
+      min-height: 100svh;
+      padding: var(--header-h) 0 0 5.5556cqw;
+    }
+    .screen-photo {
+      order: 2;
+      height: min(43.3333cqw, calc(100svh - var(--header-h) - 3rem));
+    }
+    .screen-text {
+      justify-content: space-between;
+      min-height: 100%;
+    }
+    .screen-text > [data-screen-fit]:only-child {
+      @apply flex flex-1 flex-col justify-between;
+    }
   }
   /*
    * HIT LAYER RULE: anything that animates is never the click target.

@@ -2,7 +2,7 @@
 //   1. build (tsc + vite)            2. token contrast table (scripts/contrast.mjs)
 //   3. a dev server on its own port (the A2 and click checks use dev-only scroll handles)
 //   4. for Edge, then Firefox: real clicks (FIRST: memory), rendered contrast, A2 choreography, pin boundary, statement type
-//      (fit, broken words, rem clamp), photo system (plates, chips), hero tear clear of text + loader name on a phone,
+//      (fit, broken words, rem clamp), aligned screens (headline and photo), hero tear clear of text + loader name on a phone,
 //      night preview (own chunk, lazy, loop)
 //   5. a summary; exit 1 if anything failed
 // One browser at a time (the machine is short on memory). `npm run verify -- edge` (or firefox)
@@ -55,7 +55,7 @@ try {
       run(`[${engine}] A2 choreography`, process.execPath, ['scripts/check-a2.cjs', shots, BASE], env)
       run(`[${engine}] pin boundary`, process.execPath, ['scripts/check-pin.cjs', BASE], env)
       run(`[${engine}] statement type`, process.execPath, ['scripts/check-type.cjs', BASE], env)
-      run(`[${engine}] photo system`, process.execPath, ['scripts/check-photos.cjs', BASE], env)
+      run(`[${engine}] aligned screens`, process.execPath, ['scripts/check-screens.cjs', BASE], env)
       run(`[${engine}] tear clear of text`, process.execPath, ['scripts/check-tear-text.cjs', BASE], env)
       run(`[${engine}] night preview`, process.execPath, ['scripts/check-teaser.cjs', BASE], env)
       if (!clicksFirst) run(`[${engine}] real clicks`, process.execPath, ['scripts/click-check.cjs', BASE], env)

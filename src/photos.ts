@@ -1,42 +1,23 @@
 import { IG } from './media'
 
 /**
- * His photos as the chapters use them: PLATES (large, behind a chapter statement) and CHIPS (small,
- * in the margins). components/Plate.tsx, components/Chip.tsx.
+ * The photos of the four aligned screens (components/Screen.tsx), one each, all black and white as FILES (no CSS
+ * filter), none used twice among them.
  *
- * ALT TEXT, decided per photo. `alt: ''` means DECORATIVE: the photo carries no information the
- * page doesn't already say (he plays guitar; this is him), so a screen reader skips it. A photo that
- * did carry information would need a real description here. The one that does, the graduation photo
- * (IG.graduation), is the Education photo in chapter 01 with its caption, and is not reused: it
- * shows three other people.
+ * ALT TEXT: `alt: ''` means DECORATIVE: the photo says nothing the page doesn't already say (this is him; he plays
+ * guitar). The graduation photo does, so it is described.
  *
- * w × h are the source's pixel sizes (they fix each box's aspect, so nothing shifts on load).
- * `crop` is the region of the source to show, in source px, for a source with baked-in borders.
+ * w × h are the source's pixel sizes.
  */
-export type Photo = { src: string; w: number; h: number; alt: string; crop?: [x: number, y: number, w: number, h: number] }
+export type Photo = { src: string; w: number; h: number; alt: string }
 
-export const PHOTOS = {
-  /** p02: polished portrait, dark jacket, indoors. */
-  portrait: { src: IG.portrait, w: 523, h: 640, alt: '' },
-  /** p03: playing at home. Letterboxed in black inside the frame: the crop is the real picture. */
-  letterbox: { src: IG.guitarLetterbox, w: 360, h: 640, alt: '', crop: [67, 228, 206, 230] },
-  /** p04: guitar, kitchen, face out of frame. */
-  kitchen: { src: IG.guitarKitchen, w: 640, h: 360, alt: '' },
-  /** p02 in black and white (a copy of the file, the collage's look; no CSS filter): chapter 02's plate. */
-  portraitBw: { src: IG.portraitBw, w: 523, h: 640, alt: '' },
-  /** p08: waterfront at night. */
-  waterfront: { src: IG.waterfront, w: 512, h: 640, alt: '' },
-} satisfies Record<string, Photo>
-
-/**
- * One plate per chapter at most, with that chapter's red statement: beside it or below it, never under
- * its type (components/Plate.tsx says why). Chapter 04 has none (see below).
- */
-export const PLATES = {
-  /** 01 GROUNDWORK, "Same [mindset] on both sides." */
-  groundwork: PHOTOS.waterfront,
-  /** 02 BY DAY, "Securing [networks]." */
-  byDay: PHOTOS.portraitBw,
-  // 03 BY NIGHT: none. Its photos are the opener's collage (p05, p06, p07: assets/collage/).
-  // 04 AFTER HOURS: none.
+export const SCREEN_PHOTOS = {
+  /** p08: waterfront at night. Chapter 01's opener. */
+  waterfront: { src: IG.waterfrontBw, w: 512, h: 640, alt: '' },
+  /** p01: graduation, with three other people. Education. */
+  graduation: { src: IG.graduationBw, w: 480, h: 640, alt: 'Saurav in cap and gown with three guests at his Kaplan Business School graduation' },
+  /** p06: playing at home. 9:16, so the frame has to stay tall to hold both his face and the guitar. About. */
+  guitar: { src: IG.guitarPurpleLedsBw, w: 360, h: 640, alt: '' },
+  /** p02: polished portrait. "Securing networks." */
+  portrait: { src: IG.portraitBw, w: 523, h: 640, alt: '' },
 } satisfies Record<string, Photo>

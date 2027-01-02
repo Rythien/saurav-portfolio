@@ -132,7 +132,7 @@ export function initScroll() {
   }
   lenis.on('scroll', onScroll)
 
-  // One loop: GSAP's ticker drives Lenis, Lenis drives ScrollTrigger; the photo drift (Plate, Chip)
+  // One loop: GSAP's ticker drives Lenis, Lenis drives ScrollTrigger; the photo drift (the collage)
   // reads the scroll Lenis just set, in the same callback.
   const tick = (time: number) => {
     lenis.raf(time * 1000)

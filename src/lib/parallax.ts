@@ -2,7 +2,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
 /**
- * Scroll-rate drift for the photo system (Plate, Chip). ONE pass over ONE array, called from the
+ * Scroll-rate drift for the photo system (chapter 03's collage). ONE pass over ONE array, called from the
  * GSAP ticker callback that drives Lenis (lib/scroll.ts), right after lenis.raf: no ScrollTrigger
  * per element, no rAF of its own, no library.
  *
@@ -30,7 +30,7 @@ type Item = {
 }
 
 const items: Item[] = []
-// dev-only handle for scripts/check-photos.cjs
+// dev-only handle
 if (import.meta.env.DEV && typeof window !== 'undefined') Object.assign(window, { __drift: items })
 let vh = typeof window === 'undefined' ? 0 : window.innerHeight
 let measured = false
